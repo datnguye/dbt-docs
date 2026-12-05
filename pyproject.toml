@@ -15,7 +15,7 @@ classifiers = [
   "Topic :: Software Development :: Quality Assurance",
 ]
 dependencies = [
-  "artifact-parser[dbt]>=1.1.0",
+  "artifact-parser[dbt]>=2.0.0",
   "click>=8.1",
   "dbterd>=1.35.1",
   "pydantic>=2.13.4",
