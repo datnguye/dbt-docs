@@ -176,7 +176,9 @@ def to_node(
         if index == -1:
             raise ValueError(f"Could not find {column} in {scope.expression}")
 
-        for s in scope.union_scopes:
+        # sqlglot 30.2x renamed Scope.union_scopes to set_operation_scopes.
+        branches = getattr(scope, "set_operation_scopes", None)
+        for s in scope.union_scopes if branches is None else branches:
             to_node(
                 index,
                 scope=s,
