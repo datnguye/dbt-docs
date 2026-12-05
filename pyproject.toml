@@ -20,7 +20,7 @@ dependencies = [
   "dbterd>=1.35.1",
   "pydantic>=2.13.4",
   "pyyaml>=6.0",
-  "sqlglot>=25",
+  "sqlglot>=25.26",
 ]
 
 [project.optional-dependencies]
