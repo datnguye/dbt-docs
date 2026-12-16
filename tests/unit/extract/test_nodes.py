@@ -743,6 +743,18 @@ def test_build_nodes_exposure_record(owner_name, owner_email, expected_name, exp
     assert rec["exposure"]["owner_email"] == expected_email
 
 
+def test_build_nodes_exposure_record_carries_tags_and_meta():
+    entity = exposure_entity(
+        "exposure.shop.my_dashboard",
+        tags=["bi"],
+        meta={"tool": "Looker", "refresh_cycle": "every 2 hours"},
+    )
+    manifest = _manifest_with(exposures={"exposure.shop.my_dashboard": entity})
+    rec = nodes_mod.build_nodes(manifest, _empty_catalog())["exposure.shop.my_dashboard"]
+    assert rec["tags"] == ["bi"]
+    assert rec["meta"] == {"tool": "Looker", "refresh_cycle": "every 2 hours"}
+
+
 def test_build_nodes_empty_collections_produce_no_nodes(fake_catalog):
     manifest = SimpleNamespace(
         nodes={},

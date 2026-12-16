@@ -255,6 +255,7 @@ def exposure_entity(
     owner_email="",
     depends_on_nodes=None,
     tags=None,
+    meta=None,
 ):
     """A manifest exposure fake."""
     owner = SimpleNamespace(name=owner_name, email=owner_email)
@@ -267,7 +268,7 @@ def exposure_entity(
         url=url,
         owner=owner,
         tags=tags or [],
-        meta={},
+        meta=meta or {},
         package_name=unique_id.split(".")[1] if unique_id.count(".") >= 2 else "shop",
         depends_on=SimpleNamespace(nodes=depends_on_nodes or []),
     )

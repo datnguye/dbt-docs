@@ -1257,6 +1257,14 @@ function renderExposureNode(n) {
   if (ex.owner_name || ex.owner_email) {
     rows.push([el("dt", {}, ["Owner"]), el("dd", {}, [ex.owner_name || ex.owner_email])]);
   }
+  var meta = n.meta || {};
+  var metaKeys = Object.keys(meta);
+  if (metaKeys.length) {
+    var metaItems = metaKeys.map(function (k) {
+      return el("li", { class: "meta-item" }, [k + ": " + JSON.stringify(meta[k])]);
+    });
+    rows.push([el("dt", {}, ["Meta"]), el("dd", {}, [el("ul", { class: "meta-list" }, metaItems)])]);
+  }
   var det = detailsList(rows);
   if (det) app.appendChild(nodeSection({ nodeId: n.id, id: "details", title: "Details", defaultOpen: true, body: det }));
 
