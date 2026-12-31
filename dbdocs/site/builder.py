@@ -25,6 +25,7 @@ from dbdocs.extract.health import HealthCheckExtractor
 from dbdocs.extract.nodes import build_nodes, build_tree
 from dbdocs.site.api_schema import SCHEMA_FILES
 from dbdocs.site.inject import strip_marker
+from dbdocs.site.llms_txt import render as render_llms_txt
 
 #: Characters forbidden in a filesystem path segment — guard unique_ids before
 #: writing them as filenames under api/v1/nodes/.
@@ -231,7 +232,7 @@ class ReportBuilder:
         A static ``api/v1/`` tree is also written from the same ``data`` dict —
         see ``_write_api`` for the layout. The api/ directory is created after the
         bundle copytree (so the rmtree + copytree cycle doesn't touch it) and is
-        not shipped in the wheel.
+        not shipped in the wheel. ``llms.txt`` tells AI agents how to use it.
 
         ``versioned=True`` is set by ``deploy()`` to signal that a
         ``versions.json`` sibling exists; the SPA gates its version-switcher fetch
@@ -253,6 +254,7 @@ class ReportBuilder:
         (out / "dbdocs-data.json.gz").write_bytes(gzip.compress(payload, mtime=0))
 
         self._write_api(out, data)
+        (out / "llms.txt").write_text(render_llms_txt(data["metadata"]), encoding="utf-8")
 
         logger.info(
             "Generated site at %s (%s nodes, %s column-lineage edges).",

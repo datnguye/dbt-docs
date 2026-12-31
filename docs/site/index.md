@@ -44,7 +44,7 @@ dbt's built-in docs stop short of telling you *which upstream column fed this do
 - **Project Health Check** across the six [dbt-project-evaluator](https://dbt-labs.github.io/dbt-project-evaluator/) dimensions.
 - **Versioned deploys** with a built-in version switcher, no plugins.
 - **Full-text search** across names, columns, descriptions, tags, and SQL — client-side, no backend — plus a <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> command palette.
-- **Static REST API** (`api/v1/`) — addressable JSON for every node, lineage, and health, for headless / agent consumption.
+- **Static REST API** (`api/v1/`) — addressable JSON for every node, lineage, and health, for headless / agent consumption, with an `llms.txt` guide for the agents.
 - **dbt Semantic Layer included** — metrics, semantic models, and saved queries get their own pages, linked to the models behind them.
 - **Dark / light theme.**
 

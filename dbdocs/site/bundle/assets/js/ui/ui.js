@@ -426,9 +426,17 @@ function renderAbout() {
     ]),
     el("p", {}, [
       el("a", {
-        class: "about-api-link", href: "api/v1/", target: "_blank", rel: "noopener",
+        class: "about-api-link", href: "api/v1/index.json", target: "_blank", rel: "noopener",
         "aria-label": "Open the JSON API (opens in new tab)",
       }, [icon("api"), " Open the JSON API"]),
+    ]),
+    el("p", {}, [
+      "Asking an AI agent about this project? Give it the ",
+      el("a", {
+        href: "llms.txt", target: "_blank", rel: "noopener",
+        "aria-label": "agent guide, llms.txt (opens in new tab)",
+      }, ["agent guide"]),
+      ": it says which files to read.",
     ]),
   ]);
   app.appendChild(apiSection);
