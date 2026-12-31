@@ -238,12 +238,12 @@ class ReportBuilder:
         on this flag so a plain ``generate`` build never makes a 404 request.
         """
         out = Path(output_dir) if output_dir else Path(self.config.output_path)
+        data = self.build_data()
         if out.exists():
             rmtree(out)
         out.mkdir(parents=True)
         copytree(src=BUNDLE_DIR, dst=out, dirs_exist_ok=True)
 
-        data = self.build_data()
         data["metadata"]["versioned"] = versioned
         data["metadata"].update(self._stage_branding(out))
         index = out / "index.html"

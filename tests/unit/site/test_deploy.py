@@ -205,3 +205,25 @@ def test_root_page_is_never_overwritten(patched_builder, tmp_path):
     (tmp_path / "site" / "index.html").write_text("mine", encoding="utf-8")
     deploy_mod.deploy(cfg, version="1.0", alias="latest")
     assert (tmp_path / "site" / "index.html").read_text() == "mine"
+
+
+def test_redeploy_keeps_and_refreshes_the_aliases(patched_builder, tmp_path):
+    site = tmp_path / "site"
+    cfg = DbDocsConfig(output_dir=str(site))
+    deploy_mod.deploy(cfg, version="1.0", alias="latest")
+    (site / "latest" / "index.html").write_text("stale", encoding="utf-8")
+    deploy_mod.deploy(cfg, version="1.0", alias="stable")
+    assert json.loads((site / "versions.json").read_text())[0]["aliases"] == ["latest", "stable"]
+    fresh = (site / "1.0" / "index.html").read_text()
+    assert (site / "latest" / "index.html").read_text() == fresh
+    deploy_mod.delete(cfg, version="1.0")
+    assert not (site / "latest").exists()
+
+
+def test_redeploy_rejects_a_malicious_alias_in_versions_json(patched_builder, tmp_path):
+    site = tmp_path / "site"
+    site.mkdir()
+    index = [{"version": "1.0", "title": "1.0", "aliases": ["../evil"]}]
+    (site / "versions.json").write_text(json.dumps(index), encoding="utf-8")
+    with pytest.raises(DeployError, match="Invalid alias"):
+        deploy_mod.deploy(DbDocsConfig(output_dir=str(site)), version="1.0")

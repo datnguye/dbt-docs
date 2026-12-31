@@ -259,7 +259,14 @@ class DimensionAnalyzer:
                     continue
                 try:
                     findings.extend(rule(graph))
-                except (AttributeError, TypeError, ValueError, KeyError, RecursionError) as exc:
+                except (
+                    ArithmeticError,
+                    AttributeError,
+                    LookupError,
+                    RecursionError,
+                    TypeError,
+                    ValueError,
+                ) as exc:
                     # A single malformed node / bad plugin must never sink the report.
                     logger.warning(
                         "Health dimension %s: rule %s failed: %s — skipping.",

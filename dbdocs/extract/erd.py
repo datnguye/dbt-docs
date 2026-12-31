@@ -20,6 +20,7 @@ import json
 
 from dbterd.api import DbtErd, default
 
+from dbdocs.core.exceptions import DbDocsConfigError
 from dbdocs.core.log import logger
 
 
@@ -82,6 +83,8 @@ def build_erd_data(erd: DbtErd) -> dict:
             exc,
         )
         return {"nodes": [], "edges": []}
+    except KeyError as exc:
+        raise DbDocsConfigError(f"Check the `dbterd:` block of dbdocs.yml: {exc.args[0]}") from exc
     raw_nodes = payload.get("nodes", [])
     raw_edges = payload.get("edges", [])
     nodes = [_build_node(n) for n in raw_nodes]

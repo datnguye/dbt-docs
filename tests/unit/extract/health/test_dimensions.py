@@ -274,7 +274,8 @@ def test_analyze_empty_manifest():
         assert d["findings"] == []
 
 
-def test_analyze_rule_failure_is_fail_soft(monkeypatch):
+@pytest.mark.parametrize("error", [ValueError, IndexError, ZeroDivisionError])
+def test_analyze_rule_failure_is_fail_soft(monkeypatch, error):
     """A rule raising on a malformed node is caught, logged, and skipped."""
     msgs = []
     monkeypatch.setattr(
@@ -282,7 +283,7 @@ def test_analyze_rule_failure_is_fail_soft(monkeypatch):
     )
 
     def _boom(_graph):
-        raise ValueError("bad node")
+        raise error("bad node")
 
     monkeypatch.setattr(
         "dbdocs.extract.health.dimensions.DIMENSION_RULES",

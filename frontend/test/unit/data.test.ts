@@ -69,6 +69,12 @@ describe("neighborhood", () => {
     // grandparent source.s.r two hops up.
     expect(neighborhood(DATA, "model.s.b", 1)).toEqual(new Set(["model.s.b", "model.s.a"]));
   });
+
+  it("keeps every node within two hops when a longer path reaches one first", () => {
+    const children = { f: ["a", "b"], a: ["b"], b: ["c"], c: ["d"] };
+    const data = { ...DATA, lineage: { edges: [], parents: {}, children } };
+    expect(neighborhood(data, "f")).toEqual(new Set(["f", "a", "b", "c"]));
+  });
 });
 
 describe("resolveFocus", () => {
