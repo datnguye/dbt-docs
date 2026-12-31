@@ -579,6 +579,7 @@ details.health-section > summary:hover .health-section-title { text-decoration: 
 .health-section-title { font-size: 20px; }
 /* Per-rule blocks within a dimension */
 .health-rule { margin: 14px 0; }
+.health-rule td { overflow-wrap: anywhere; }
 .health-rule-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .health-rule-name { font-size: 14px; font-weight: 600; }
 .health-rule-docs { font-size: 12px; }

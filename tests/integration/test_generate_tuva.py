@@ -19,7 +19,12 @@ def test_tuva_builds_from_parquet_alone(tuva_config, monkeypatch):
     assert len(data["erd"]["edges"]) == 7
     assert len(data["columnLineage"]) > 5000
     assert all(ref["node"] in nodes for refs in data["columnLineage"].values() for ref in refs)
-    assert data["health"]["testResults"]["summary"]["pass"] > 200
+    summary = data["health"]["testResults"]["summary"]
+    assert (summary["pass"], summary["skipped"], summary["total"]) == (338, 0, 338)
+    lineage_parents = data["lineage"]["parents"]
+    unit_tests = [n for n in nodes if n.startswith("unit_test.")]
+    assert unit_tests
+    assert all(lineage_parents.get(unit_test) for unit_test in unit_tests)
 
 
 def test_tuva_fixture_holds_no_local_paths(tuva_config):

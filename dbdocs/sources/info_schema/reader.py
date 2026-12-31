@@ -33,7 +33,8 @@ class InfoSchemaReader:
         """The table's enabled rows, read once per reader and served from memory after.
 
         The parquet lists disabled resources too; dbt's manifest keeps them out of its
-        collections, so they are dropped here.
+        collections, so they are dropped here. (``dbt.unit_tests`` has no such column:
+        ``build_manifest`` drops the unit tests of disabled models.)
         """
         if name not in self._tables:
             rows = self._read(self.directory / f"{name}.parquet")
