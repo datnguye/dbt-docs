@@ -7,12 +7,17 @@ on:
       - "dbdocs/**"
       - "tests/**"
       - "frontend/**"
-      - "docs/dbdocs-demo.yml"
+      - "docs/site/dbdocs-demo.yml"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/ci_pr.yml"
       - ".github/scripts/**"
       - "action.yml"
+      - ".claude/**"
+      - "README.md"
+      - "docs/agentic/**"
+      - "docs/site/nav/**"
+      - "docs/site/index.md"
 
 permissions: read-all
 
@@ -51,9 +56,10 @@ jobs:
         run: |
           uv run ruff format --check .
           uv run ruff check .
+          uv run python .claude/hooks/repo_check.py
 
       - name: Run tests at 100% coverage
-        run: uv run pytest --cov=dbdocs --cov-report=term-missing --cov-fail-under=100
+        run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=100
 
   action:
     runs-on: ubuntu-24.04
@@ -63,10 +69,10 @@ jobs:
       - name: Run this repo's own action
         uses: ./
         with:
-          config: docs/dbdocs-demo.yml
+          config: docs/site/dbdocs-demo.yml
 
       - name: Check it built the site
-        run: test -s docs/demo/dbdocs-data.json.gz
+        run: test -s docs/site/demo/dbdocs-data.json.gz
 
   e2e:
     runs-on: ubuntu-24.04

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { LARGE_PORT } from "../../playwright.config";
 
-// The same SPA against a 570-model dbt 2.0 project (docs/tuva-demo.yml).
+// The same SPA against a 570-model dbt 2.0 project (docs/site/tuva-demo.yml).
 test.use({ baseURL: `http://127.0.0.1:${LARGE_PORT}/latest/` });
 
 const HUB = "model.the_tuva_project.core__medical_claim";
@@ -107,4 +107,10 @@ test("the canvas follows the keyboard through a trace", async ({ page }) => {
       });
     await expect.poll(isInsideCanvas).toBe(true);
   }
+});
+
+test("a package's file has no repository link, since it isn't in the repository", async ({ page }) => {
+  await page.goto(`index.html#/node/${HUB}`);
+  await expect(page.locator("#node-sec-details")).toContainText("dbt_packages/");
+  await expect(page.locator("#node-sec-details a[href*='dbt_packages']")).toHaveCount(0);
 });

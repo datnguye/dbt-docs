@@ -1,77 +1,21 @@
 ---
 name: dbterd-api
-description: Use when reading dbt artifacts or generating ERDs inside dbdocs — parsing manifest.json/catalog.json and producing Mermaid ERDs via the dbterd Python API for the generated Markdown pages.
+description: Use when reading dbt artifacts or generating ERDs inside dbdocs — loading manifest.json/catalog.json and building the ERD data through the dbterd Python API.
 ---
 
 # Consuming dbterd in dbdocs
 
-`dbterd` is a library that turns dbt artifacts into ERDs. `dbdocs` uses it as a
-**library**, never via its CLI. Two surfaces are in play in
-`dbdocs/modules/standard.py`:
+Read these notes first:
 
-## 1. Loading artifacts
-
-```python
-from dbterd.helpers import file
-
-manifest = file.read_manifest(path=target_path)   # parsed manifest.json
-catalog = file.read_catalog(path=target_path)     # parsed catalog.json
-```
-
-Both expect a dbt `target/` directory containing `manifest.json` and
-`catalog.json`. `manifest` exposes `.nodes` and `.sources` dicts keyed by dbt
-`unique_id`; each node has `.unique_id`, `.description`, `.tags`, `.columns`.
-`catalog` mirrors that with warehouse column types (`.columns[col].type`).
-
-## 2. Rendering ERDs
-
-```python
-from dbterd.api import DbtErd
-
-DbtErd(target="mermaid").get_erd()                  # whole-project Mermaid ERD
-DbtErd(target="mermaid").get_model_erd(unique_id)   # one model's neighborhood
-```
-
-We render to **Mermaid** because mkdocs-material renders Mermaid fenced blocks
-natively. The returned value is formatted text destined straight for a Markdown
-template — do not try to post-process it into structured data.
-
-## Honoring the project's `.dbterd.yml`
-
-`dbdocs` does **not** hardcode the ERD shape. `standard.py::_build_erd()` calls
-`dbterd.cli.config.load_config()` (dbterd's own loader — resolves `.dbterd.yml`
-or `pyproject.toml`'s `[tool.dbterd]` from the cwd, returning `DbtErd` kwargs
-with underscore keys) and forwards everything except `target` into
-`DbtErd(target="mermaid", **kwargs)`. So a project's `.dbterd.yml` (`algo`,
-`entity_name_format`, `resource_type`, `select`/`exclude`, …) controls the
-catalog ERD; `target` is always forced to `mermaid` because the site renders
-Mermaid. No config file → graceful dbterd defaults.
+- `docs/agentic/knowledge/dbterd.md`: the API surfaces we use, options, versions
+- `docs/agentic/patterns/artifact-loading.md` and `docs/agentic/patterns/erd-from-dbterd.md`: the rules
+- `docs/agentic/knowledge/dbt-2.md`: when the artifacts come from dbt 2.0
 
 ## Rules
 
-1. **Do not hand-roll manifest/catalog parsing.** Use `file.read_manifest` /
-   `file.read_catalog`.
-2. **Do not shell out to the `dbterd` CLI.** We are a library consumer.
-3. **Guard missing catalog columns.** A source/model present in the manifest may
-   be absent from the catalog — see the `node in catalog.sources` guards in
-   `standard.py`. Default to empty columns rather than raising.
-4. **Iterate manifest keys with a prefix filter** (`str(x).startswith("model")`)
-   to separate models from other resource types.
+1. Go through `dbdocs/core/artifacts.py`. No hand-rolled manifest or catalog parsing, no `dbterd` CLI.
+2. Guard a missing catalog and missing catalog nodes: default to the manifest.
+3. `DbtErd` always runs with `target="json"`; every other option comes from the `dbterd:` block.
+4. Confirm a new dbterd symbol at the floor in `pyproject.toml`, through context7 or the installed package.
 
-## Artifact stability across dbt versions (incl. dbt Core 2.0)
-
-`dbterd` parses `manifest.json` / `catalog.json` via `artifact_parser`,
-which supports **manifest schema v1–v12** and auto-detects the version.
-`file.read_manifest(path, version=...)` lets you pin a version but normally you
-let it auto-detect.
-
-This means **dbt Core 2.0 does not break dbdocs** — the manifest/catalog formats
-remain versioned-and-parsed, not a breaking change. Keep relying on the parser;
-do not hand-special-case a dbt version.
-
-## Pinning
-
-The `dbterd` dependency floor is in `pyproject.toml` (`dbterd>=1.26`, which
-requires Python `>=3.10`). Before relying on a new `dbterd` symbol, confirm it
-exists at that floor — prefer the context7 MCP docs over guessing from training
-data.
+Something new learned about dbterd goes into the note, not here.

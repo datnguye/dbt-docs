@@ -5,7 +5,8 @@ site_description: An alternative dbt docs site — catalog + ERD + column-level 
 
 repo_name: datnguye/dbt-docs
 repo_url: https://github.com/datnguye/dbt-docs
-edit_uri: edit/main/docs/
+edit_uri: edit/main/docs/site/
+docs_dir: docs/site
 
 copyright: Copyright &copy; 2024-2026 Dat Nguyen
 
@@ -36,7 +37,7 @@ nav:
 
 theme:
   name: material
-  custom_dir: docs/overrides
+  custom_dir: docs/site/overrides
   features:
     - announce.dismiss
     - content.action.edit

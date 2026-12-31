@@ -130,8 +130,8 @@ venv.bak/
 /site-docs
 /demo-site
 # Generated dbdocs demo, bundled into the docs site at /demo/ at build time.
-/docs/demo
-/docs/demo-tuva
+/docs/site/demo
+/docs/site/demo-tuva
 
 # mypy
 .mypy_cache/
@@ -174,3 +174,11 @@ pnpm-debug.log*
 # dbdocs DEBUG file log
 logs/
 .DS_Store
+
+# Review ledger and screenshots of the agentic workflow
+/temp
+
+# Obsidian: share the vault settings, not one person's window layout
+docs/agentic/.obsidian/*
+!docs/agentic/.obsidian/app.json
+!docs/agentic/.obsidian/templates.json

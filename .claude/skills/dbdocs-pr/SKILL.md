@@ -74,7 +74,7 @@ the result in the PR body's checklist** (tick only what actually passed):
 
 ```bash
 uv run ruff format --check . && uv run ruff check .       # lint
-uv run pytest --cov=dbdocs --cov-report=term-missing --cov-fail-under=100   # tests + gate
+uv run pytest --cov --cov-report=term-missing --cov-fail-under=100   # tests + gate
 ```
 
 If the change touches `frontend/**`, confirm the committed graph bundle was

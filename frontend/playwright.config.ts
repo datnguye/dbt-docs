@@ -6,7 +6,7 @@ export const LARGE_PORT = 8797;
 // Builds a demo config into its output_dir, then serves it. The SPA lands at
 // /latest/ (the deploy alias).
 function demoServer(config: string, port: number) {
-  const dbdocs = `uv run dbdocs -c docs/${config}.yml`;
+  const dbdocs = `uv run dbdocs -c docs/site/${config}.yml`;
   return {
     command: `cd .. && ${dbdocs} deploy --version e2e --alias latest && ${dbdocs} serve -p ${port}`,
     url: `http://127.0.0.1:${port}/latest/index.html`,

@@ -15,6 +15,7 @@ mkdocs-material, no mike.
 
 - [dbt-docs](#dbt-docs)
   - [Table of contents](#table-of-contents)
+  - [Spec-driven, test-first](#spec-driven-test-first)
   - [Repo layout](#repo-layout)
   - [Workflows](#workflows)
   - [Conventions](#conventions)
@@ -23,6 +24,31 @@ mkdocs-material, no mike.
   - [Agent memory](#agent-memory)
   - [External docs via context7 MCP](#external-docs-via-context7-mcp)
   - [Delegating work](#delegating-work)
+
+## Spec-driven, test-first
+
+What dbdocs does is written down before it is built. The contract lives in
+`docs/agentic/`, an Obsidian vault kept out of the published docs. Start at `index.md`:
+
+| File | Holds |
+|---|---|
+| `spec.md` | What dbdocs does today, in sentences a change is reviewed against |
+| `ontology.md` | The words: people read the Term, code uses the Identifier; retired terms are refused |
+| `decisions/` | Why it is built this way; contradicting one needs a new record |
+| `patterns/` | How the code is shaped, one note per load-bearing pattern; `patterns.md` is the index |
+| `knowledge/` | What we learned about dbt, dbterd and the site; `knowledge.md` is the index |
+| `practices/` | `code.md` and `ui.md`, the checklists reviews walk, and `review-guide.md` behind them |
+| `proposals/` | Changes on their way in, named `<YYYYMMDD>-<4 hex>-<slug>.md` |
+
+1. **Specify:** `/spec <change>` writes the proposal and the spec change. Get a yes, unless
+   the user already asked for it to be built.
+2. **Test, then code:** `/build <proposal>`. Every new spec sentence gets a test that is seen
+   failing before the code exists.
+3. **Check:** `/verify` until green, then `/review` until no blocker or major is open.
+4. **Ship:** `/ship` commits one line and asks before pushing.
+
+A `fix` the spec already describes starts at step 2. A refactor changes no behaviour and says
+so in the PR. `spec_guard.py` holds product code to this, when a session stops and in CI.
 
 ## Repo layout
 
@@ -51,6 +77,9 @@ dbt-docs/
 ├── tests/                        # pytest, mirrors the package under tests/unit/
 ├── pyproject.toml                # uv + hatchling, ruff, 100% coverage gate
 ├── Taskfile.yml                  # task runner (wraps the uv commands)
+├── docs/
+│   ├── agentic/                  # the vault: spec, ontology, decisions, patterns, knowledge
+│   └── site/                     # the project's own docs site: pages, demo configs, scripts
 └── .claude/                      # agents, skills, commands, hooks
 ```
 
@@ -79,6 +108,9 @@ the same targets so the agentic and manual paths stay aligned.
 | Run the Playwright E2E suite         | `task frontend:e2e`   | —         |
 | Install the Playwright browser       | `task frontend:e2e:install` | —   |
 | Build demo + serve mkdocs (embedded) | `task demo:docs`  | —             |
+| Run every check                      | —                 | `/verify`     |
+| Check code moved with spec + tests   | `task spec-guard` | —             |
+| Screenshot both demos, list problems | `task frontend:shots` | —         |
 | Install the git hooks                | `task git-hooks`  | —             |
 | Remove generated artefacts + caches  | `task clean`      | —             |
 
@@ -92,20 +124,20 @@ Two distinct "docs" live here — don't conflate them:
 - **The product** is the SPA `dbdocs generate` emits (no mkdocs, no mike — see
   the design patterns below). It builds into `site/`.
 - **The project's own documentation** at `dbdocs.datnguye.me` is a
-  **mkdocs-material + mike** site under `docs/` (`mkdocs.yml`), published to the
+  **mkdocs-material + mike** site under `docs/site/` (`mkdocs.yml`), published to the
   `gh-pages` branch by `.github/workflows/publish-docs.yml`. It builds into
   `site-docs/`. The "no mkdocs" rule is about the *product*, not this repo's docs.
 - **A live demo** is `dbdocs deploy`'d (not `generate`'d) from the committed
-  `tests/fixtures/jaffle_shop` artifacts via `docs/dbdocs-demo.yml` into
-  `docs/demo/` (gitignored) — a versioned tree (`<version>/`, `latest/`,
+  `tests/fixtures/jaffle_shop` artifacts via `docs/site/dbdocs-demo.yml` into
+  `docs/site/demo/` (gitignored) — a versioned tree (`<version>/`, `latest/`,
   `versions.json`) so the demo SPA renders its own version switcher. `mike` then
   nests the whole docs build under its version alias, so the demo lands at
   **`/latest/demo/latest/`** — links point there. Locally (`mkdocs serve`, no
   mike prefix) it's at `/demo/latest/`.
 - **A large dbt 2.0 demo** (The Tuva Project, read from parquet only) is deployed the
-  same way via `docs/tuva-demo.yml` into `docs/demo-tuva/`, at
+  same way via `docs/site/tuva-demo.yml` into `docs/site/demo-tuva/`, at
   **`/latest/demo-tuva/latest/`**. Its artifacts are committed in
-  `tests/fixtures/tuva/`; `docs/scripts/tuva-demo/build-artifacts.sh` rebuilds them.
+  `tests/fixtures/tuva/`; `docs/site/scripts/tuva-demo/build-artifacts.sh` rebuilds them.
 
 ### CI/CD
 
@@ -140,7 +172,7 @@ block (e.g. `algo`) controlling ERD relationship detection.
   `except Exception`.
 - No backward-compat shims unless explicitly asked.
 - **Do not add new inline comments.** Let names and structure carry intent;
-  put any rationale in `.claude/design_patterns.md` (or a module/function
+  put any rationale in a note under `docs/agentic/patterns/` (or a module/function
   docstring for an API contract), never in scattered `#` / `//` lines inside a
   function body. This applies to new and edited code alike — when you touch a
   block, do not leave behind explanatory inline comments. Applies to Python, the
@@ -166,13 +198,15 @@ block (e.g. `algo`) controlling ERD relationship detection.
 ## Design patterns
 
 The load-bearing patterns of this codebase are catalogued — with file:line
-evidence — in the imported config below. Extend the established pattern instead
+evidence — one note per pattern in
+`docs/agentic/patterns/`. The index below holds each rule; open the note before you
+change code it covers. Extend the established pattern instead
 of inventing a parallel one.
 
-@.claude/design_patterns.md
+@docs/agentic/patterns.md
 
 - When you add or remove a load-bearing pattern, update
-  `.claude/design_patterns.md` in the same change (new entry + TOC), with a
+  `docs/agentic/patterns/` and its index in the same change (a note + its line), with a
   concrete file:line citation.
 - Line numbers there can drift; the cited symbol is authoritative — grep it.
 
@@ -182,10 +216,18 @@ of inventing a parallel one.
 - `release-manager` agent (`memory: local`) — cuts PyPI releases.
 - Skills: `dbterd-api` (consuming dbt artifacts/ERDs), `spa-site` (the data-dict
   + generated-SPA contract), `release` (the release procedure), `dbdocs-code-review`
-  (the four-dimension review: consistency, Python pluggability, design-pattern
-  alignment, 3-tier bundle JS — via `/dbdocs-code-review`).
+  (the six-dimension review: consistency, Python pluggability, design-pattern
+  alignment, 3-tier bundle JS — via `/dbdocs-code-review`), and the workflow behind the
+  commands above: `spec-change`, `deliver`, `verify`.
+- Commands of the workflow: `/spec`, `/build`, `/verify`, `/review`, `/ship`, and `/drive`
+  (loops a proposal until it is ready to ship).
+- Read-only reviewers `/review` runs in parallel: `spec-reviewer`, `code-reviewer`,
+  `ui-reviewer`. They share `temp/review-ledger.md` across rounds.
 - Hooks: `block-secrets.sh` (PreToolUse, denies secret-file access),
-  `post-edit-check.sh` (PostToolUse, ruff-checks edited `.py` files).
+  `post-edit-check.sh` (PostToolUse, ruff-checks edited `.py` files), `repo_check.py`
+  (PostToolUse, contract hygiene), `commit_guard.py` (PreToolUse, one-line conventional
+  commits), `spec_guard.py` (Stop). The Python ones are tested in `tests/unit/hooks/` and
+  are also CLIs.
 
 ## Agent memory
 
@@ -196,8 +238,10 @@ Because project memory lands in git:
 - Never write secrets, tokens, or customer data into agent memory.
 - Never write things only true for your local setup (paths to personal dbt
   projects, ports you picked).
-- Do write things that remain true across sessions: dbterd/sqlglot quirks,
-  architectural decisions, recurring pitfalls.
+- Things that remain true across sessions (dbterd/sqlglot quirks, architectural
+  decisions, recurring pitfalls) go in the vault, as a note under
+  `docs/agentic/knowledge/` listed in `knowledge.md`. Memory points there and keeps no
+  copy.
 
 Agents curate their own `MEMORY.md` index — do not hand-edit it.
 
@@ -213,4 +257,6 @@ Prefer context7 over guessing from training data when library behavior matters.
 - Anything touching the data-dict shape or the SPA: read the `spa-site` skill
   first.
 - dbterd integration: read the `dbterd-api` skill first.
+- Learned something about dbt, dbterd or the site: correct or add its note in
+  `docs/agentic/knowledge/`.
 - Release cuts: `release-manager` agent / `/release`.
