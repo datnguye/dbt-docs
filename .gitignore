@@ -174,3 +174,6 @@ pnpm-debug.log*
 # dbdocs DEBUG file log
 logs/
 .DS_Store
+
+# Review ledger and screenshots of the agentic workflow
+/temp

@@ -19,7 +19,7 @@ Closes #
 
 ## Area
 
-- [ ] CLI (`generate` / `serve` / `deploy`)
+- [ ] CLI (`generate` / `serve` / `deploy` / `diff`)
 - [ ] `extract/` (nodes / erd / graph / column_lineage / health)
 - [ ] `site/` (data dict / builder / 3-tier SPA / deploy)
 - [ ] `frontend/` (React Flow graph bundle)
@@ -35,9 +35,11 @@ task demo:docs   # then open http://127.0.0.1:8000/demo/latest/
 
 ## Checklist
 
+- [ ] The **contract moved first**: `docs/agentic/spec.md` says what this does (or: a fix it already describes / a refactor that changes no behaviour).
+- [ ] **Tests came first** and fail without this change.
 - [ ] `task lint` passes (`ruff format --check` + `ruff check`).
 - [ ] `task test` passes at **100% coverage** (the gate is enforced in CI).
-- [ ] I followed the **load-bearing patterns** in `.claude/design_patterns.md` (extended an existing seam, didn't fork one). If I added/removed a pattern, I updated that doc + its TOC in this PR.
+- [ ] I followed the **load-bearing patterns** in `docs/agentic/practices/patterns.md` (extended an existing seam, didn't fork one). If I added/removed a pattern, I updated that doc + its TOC in this PR.
 - [ ] **Data-dict / SPA changes** keep producer ↔ consumer in sync (Python builder ⇄ the 3-tier `assets/js/` modules) and don't re-inline the payload.
 - [ ] **Graph-UI changes** rebuilt the committed bundle (`task frontend:build`) and I committed `dbdocs/site/bundle/assets/graph/`.
 - [ ] New files under `dbdocs/site/bundle/**` are covered by the `pyproject.toml` artifacts glob (so they ship in the wheel).

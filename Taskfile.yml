@@ -38,6 +38,13 @@ tasks:
     cmds:
       - npm --prefix frontend run e2e
 
+  frontend:shots:
+    desc: Screenshot every page of both demos (themes x widths) into temp/shots/ and list layout problems.
+    cmds:
+      - uv run dbdocs -c docs/dbdocs-demo.yml deploy --version 1.0 --alias latest
+      - uv run dbdocs -c docs/tuva-demo.yml deploy --version 1.0 --alias latest
+      - node frontend/scripts/shots.mjs
+
   format:
     desc: Apply Ruff formatting and autofixes.
     cmds:
@@ -45,15 +52,21 @@ tasks:
       - uv run ruff check --fix .
 
   lint:
-    desc: Ruff format-check and lint (no writes).
+    desc: Ruff format-check, lint and contract hygiene (no writes).
     cmds:
       - uv run ruff format --check .
       - uv run ruff check .
+      - uv run python .claude/hooks/repo_check.py
+
+  spec-guard:
+    desc: Product code changed since origin/main must come with a contract and a test change.
+    cmds:
+      - uv run python .claude/hooks/spec_guard.py --base origin/main {{.CLI_ARGS}}
 
   test:
     desc: Pytest with the 100% coverage gate.
     cmds:
-      - uv run pytest --cov=dbdocs --cov-report=term-missing --cov-fail-under=100
+      - uv run pytest --cov --cov-report=term-missing --cov-fail-under=100
 
   demo:docs:
     desc: 'Build both demos and serve the mkdocs site with them embedded (open http://127.0.0.1:8000/demo/latest/ or /demo-tuva/latest/).'
@@ -65,8 +78,8 @@ tasks:
   git-hooks:
     desc: Install pre-commit and commit-msg git hooks.
     cmds:
-      - uv run pre-commit install --install-hooks
-      - uv run pre-commit install --hook-type commit-msg
+      - uvx pre-commit install --install-hooks
+      - uvx pre-commit install --hook-type commit-msg
 
   clean:
     desc: Remove generated artefacts and caches (leaves .venv + node_modules intact).

@@ -15,6 +15,7 @@ mkdocs-material, no mike.
 
 - [dbt-docs](#dbt-docs)
   - [Table of contents](#table-of-contents)
+  - [Spec-driven, test-first](#spec-driven-test-first)
   - [Repo layout](#repo-layout)
   - [Workflows](#workflows)
   - [Conventions](#conventions)
@@ -23,6 +24,29 @@ mkdocs-material, no mike.
   - [Agent memory](#agent-memory)
   - [External docs via context7 MCP](#external-docs-via-context7-mcp)
   - [Delegating work](#delegating-work)
+
+## Spec-driven, test-first
+
+What dbdocs does is written down before it is built. The contract lives in
+`docs/agentic/` (kept out of the published docs):
+
+| File | Holds |
+|---|---|
+| `spec.md` | What dbdocs does today, in sentences a change is reviewed against |
+| `ontology.md` | The words: people read the Term, code uses the Identifier; retired terms are refused |
+| `decisions/` | Why it is built this way; contradicting one needs a new record |
+| `practices/` | `code.md` and `ui.md`, the checklists reviews walk; `patterns.md`, the pattern catalogue |
+| `proposals/` | Changes on their way in, named `<YYYYMMDD>-<4 hex>-<slug>.md` |
+
+1. **Specify:** `/spec <change>` writes the proposal and the spec change. Get a yes, unless
+   the user already asked for it to be built.
+2. **Test, then code:** `/build <proposal>`. Every new spec sentence gets a test that is seen
+   failing before the code exists.
+3. **Check:** `/verify` until green, then `/review` until no blocker or major is open.
+4. **Ship:** `/ship` commits one line and asks before pushing.
+
+A `fix` the spec already describes starts at step 2. A refactor changes no behaviour and says
+so in the PR. `spec_guard.py` holds product code to this, when a session stops and in CI.
 
 ## Repo layout
 
@@ -51,6 +75,7 @@ dbt-docs/
 ├── tests/                        # pytest, mirrors the package under tests/unit/
 ├── pyproject.toml                # uv + hatchling, ruff, 100% coverage gate
 ├── Taskfile.yml                  # task runner (wraps the uv commands)
+├── docs/agentic/                 # the contract: spec, ontology, decisions, practices
 └── .claude/                      # agents, skills, commands, hooks
 ```
 
@@ -79,6 +104,9 @@ the same targets so the agentic and manual paths stay aligned.
 | Run the Playwright E2E suite         | `task frontend:e2e`   | —         |
 | Install the Playwright browser       | `task frontend:e2e:install` | —   |
 | Build demo + serve mkdocs (embedded) | `task demo:docs`  | —             |
+| Run every check                      | —                 | `/verify`     |
+| Check code moved with spec + tests   | `task spec-guard` | —             |
+| Screenshot both demos, list problems | `task frontend:shots` | —         |
 | Install the git hooks                | `task git-hooks`  | —             |
 | Remove generated artefacts + caches  | `task clean`      | —             |
 
@@ -140,7 +168,7 @@ block (e.g. `algo`) controlling ERD relationship detection.
   `except Exception`.
 - No backward-compat shims unless explicitly asked.
 - **Do not add new inline comments.** Let names and structure carry intent;
-  put any rationale in `.claude/design_patterns.md` (or a module/function
+  put any rationale in `docs/agentic/practices/patterns.md` (or a module/function
   docstring for an API contract), never in scattered `#` / `//` lines inside a
   function body. This applies to new and edited code alike — when you touch a
   block, do not leave behind explanatory inline comments. Applies to Python, the
@@ -169,10 +197,10 @@ The load-bearing patterns of this codebase are catalogued — with file:line
 evidence — in the imported config below. Extend the established pattern instead
 of inventing a parallel one.
 
-@.claude/design_patterns.md
+@docs/agentic/practices/patterns.md
 
 - When you add or remove a load-bearing pattern, update
-  `.claude/design_patterns.md` in the same change (new entry + TOC), with a
+  `docs/agentic/practices/patterns.md` in the same change (new entry + TOC), with a
   concrete file:line citation.
 - Line numbers there can drift; the cited symbol is authoritative — grep it.
 
@@ -183,9 +211,17 @@ of inventing a parallel one.
 - Skills: `dbterd-api` (consuming dbt artifacts/ERDs), `spa-site` (the data-dict
   + generated-SPA contract), `release` (the release procedure), `dbdocs-code-review`
   (the four-dimension review: consistency, Python pluggability, design-pattern
-  alignment, 3-tier bundle JS — via `/dbdocs-code-review`).
+  alignment, 3-tier bundle JS — via `/dbdocs-code-review`), and the workflow behind the
+  commands above: `spec-change`, `deliver`, `verify`.
+- Commands of the workflow: `/spec`, `/build`, `/verify`, `/review`, `/ship`, and `/drive`
+  (loops a proposal until it is ready to ship).
+- Read-only reviewers `/review` runs in parallel: `spec-reviewer`, `code-reviewer`,
+  `ui-reviewer`. They share `temp/review-ledger.md` across rounds.
 - Hooks: `block-secrets.sh` (PreToolUse, denies secret-file access),
-  `post-edit-check.sh` (PostToolUse, ruff-checks edited `.py` files).
+  `post-edit-check.sh` (PostToolUse, ruff-checks edited `.py` files), `repo_check.py`
+  (PostToolUse, contract hygiene), `commit_guard.py` (PreToolUse, one-line conventional
+  commits), `spec_guard.py` (Stop). The Python ones are tested in `tests/unit/hooks/` and
+  are also CLIs.
 
 ## Agent memory
 

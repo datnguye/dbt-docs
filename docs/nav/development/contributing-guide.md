@@ -31,7 +31,24 @@ task git-hooks
 | Format + autofix                  | `task format`    |
 | Lint (format-check + ruff)        | `task lint`      |
 | Run tests at 100% coverage        | `task test`      |
+| Check spec + tests moved too      | `task spec-guard` |
 | Preview the docs + demo site      | `task demo:docs` |
+
+## Spec first, then tests, then code
+
+What dbdocs does is written in
+[`docs/agentic/spec.md`](https://github.com/datnguye/dbt-docs/blob/main/docs/agentic/spec.md).
+A change starts there, so we can disagree about one sentence instead of 400 lines:
+
+1. **Say what should change.** For anything new, copy the
+   [proposal template](https://github.com/datnguye/dbt-docs/blob/main/docs/agentic/proposals/0000-template.md)
+   and edit the spec. A small feature needs a small proposal.
+2. **Write the test and watch it fail.** A test that has never been red hasn't proved much.
+3. **Write the code**, then run the checks below.
+
+Fixing a bug the spec already describes? Start at step 2. Refactoring? Neither the spec nor
+the behaviour should move. `task spec-guard` checks this for you, and CI does on `feat` and
+`fix` pull requests.
 
 ## Code standards
 
@@ -80,13 +97,15 @@ It builds the jaffle_shop demo from the test fixtures, drives it with Playwright
 
 This repo ships a Claude Code setup under `.claude/` — agents, skills, commands,
 and hooks (see the [Agentic setup](https://github.com/datnguye/dbt-docs/blob/main/CLAUDE.md#agentic-setup)
-section of `CLAUDE.md`). Two Claude Code **plugins** are enabled for the project
+section of `CLAUDE.md`). The workflow above has a command per step: `/spec`, `/build`,
+`/verify`, `/review`, `/ship`. Three Claude Code **plugins** are enabled for the project
 in `.claude/settings.json` (`enabledPlugins`); if you work with Claude Code
 against this repo they load automatically:
 
 | Plugin | Marketplace | What it does |
 |--------|-------------|--------------|
 | `frontend-design` | `claude-plugins-official` | Frontend design skill for the graph-UI (`frontend/`) work |
+| `lazy` | `datnguye` | Reviews a change for over-engineering, as part of `/review` |
 | `oh-my-statusline` | `infinitelambda` | Status line: model, context %, session cost, duration, lines changed |
 
 Plugins are optional developer ergonomics — you can contribute without them. Any
@@ -103,5 +122,5 @@ personal enable/disable overrides belong in the gitignored
 
 For how the codebase is laid out, see
 [`CLAUDE.md`](https://github.com/datnguye/dbt-docs/blob/main/CLAUDE.md) and
-[`.claude/design_patterns.md`](https://github.com/datnguye/dbt-docs/blob/main/.claude/design_patterns.md)
+[`docs/agentic/practices/patterns.md`](https://github.com/datnguye/dbt-docs/blob/main/docs/agentic/practices/patterns.md)
 in the repo.

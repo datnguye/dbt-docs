@@ -1,0 +1,113 @@
+# dbdocs: product spec
+
+**dbdocs** is a Python CLI that turns the artifacts dbt already wrote into a documentation **site**: a catalog, an entity-relationship diagram, a lineage graph, column-level lineage and a Health Check. It never runs dbt and never connects to a warehouse.
+
+This file is the contract. It says what dbdocs does, in the words of [ontology.md](ontology.md); why is in [decisions/](decisions/README.md), how is in [practices/patterns.md](practices/patterns.md). A line marked *(not built yet)* is accepted design the code does not do. Everything else is true today.
+
+- Package `dbdocs`, Python ≥ 3.10, command `dbdocs`. `dbdocs[info-schema]` adds DuckDB for the info schema.
+- The site is static files with no remote assets, and works offline behind any static host. It must be served over HTTP: opened from disk it can't fetch its data.
+- It stays usable on projects of thousands of models: no step of a build is quadratic in the number of nodes, and no page draws them all at once.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `dbdocs generate` | Reads the artifacts and writes the site to the output directory, replacing what was there |
+| `dbdocs serve` | Serves the output directory on `127.0.0.1` (port 8000 unless `--port`); no live reload |
+| `dbdocs deploy --version <label>` | Builds one version beside the others (see **Versions**) |
+| `dbdocs diff BASE [HEAD]` | Compares two generated sites (see **Diff**) |
+
+- `-c, --config` names the configuration file; without it, `dbdocs.yml` in the working directory is used when present.
+- An error dbdocs foresees is one readable line and a non-zero exit, never a traceback.
+
+## Configuration
+
+- Every key of `dbdocs.yml` is optional. An unknown key or malformed YAML is an error that names it. `dbdocs.yml.example` lists every key with its default.
+- A command-line option wins over the file.
+- Relative `target_dir`, `output_dir` and `info_schema_dir` may not leave the working directory: that is an error. Absolute paths are accepted.
+- `readme`, `logo`, `favicon` and `run_results` are forgiving: a missing file or a path that leaves the working directory is treated as not set.
+
+## Artifacts
+
+- `manifest.json` is required. `catalog.json` and `run_results.json` are optional: without them the site has no warehouse types or statistics, and no test results.
+- The manifest decides which columns a node has, in its order. The catalog adds warehouse types and appends columns the manifest doesn't document. Names match whatever their casing.
+- **Info schema** (`info_schema: true` or `--info-schema`): dbt 2.0's parquet information schema becomes the base, and any JSON artifacts only fill what it leaves empty. Disabled resources are left out. A missing directory, an unsupported schema version or a missing DuckDB is an error, never a silent fall back to JSON.
+- With the info schema, a column's type is the catalog's, else the actual, the declared, then the inferred one.
+
+## Site
+
+- `index.html` is a small shell; the data is a separate `dbdocs-data.json.gz`, with `dbdocs-data.json` beside it for people. The same artifacts give the same bytes, apart from the generated time.
+- Every page, and every filter or focus on it, has an address that can be shared.
+- Light and dark themes; the choice is remembered per browser.
+
+| Address | Page |
+|---|---|
+| `#/` | **Overview**: counts, the ERD, the project's README |
+| `#/node/<id>` | **Node page**; `?col=` goes to a column, `?sec=` to a section |
+| `#/dag` | **DAG**; `focus`, `rtype`, `schema` and `layer` filter it |
+| `#/erd` | The overview, scrolled to the ERD |
+| `#/column/<id>?col=<name>` | **Column trace** |
+| `#/health` | **Health Check** |
+| `#/about` | About: the API's files and the configured links (hidden when `show_about` is false) |
+
+### Sidebar and search
+
+- Nodes are grouped in 3 **bands**: Catalog (models, sources, seeds, snapshots, analyses, operations) by database and schema, Semantic (metrics, semantic models, saved queries) and Other (unit tests, exposures). A band without nodes has no tab. Macros and disabled resources have no page.
+- Past 200 catalog nodes, schemas start closed. The open node's schema always opens.
+- Search covers names, columns, descriptions, tags, relations, packages, macros and SQL, and says why each result matched. Past 2,000 nodes SQL is left out. `type:` and `label:` narrow it. ⌘K / Ctrl K opens the same search with shortcuts to the pages.
+
+### Node page
+
+- Shows what dbt knows: details, columns, tests, the related ERD, dependencies in both directions, and the source and compiled SQL. Sections open and close, are remembered per node, and each has a link.
+- A column shows its type, tags, tests, description, and its direct upstream and downstream columns, 5 at a time.
+- A file that belongs to an installed package has no repository link.
+- Metrics, semantic models, saved queries, unit tests and exposures have pages of their own kind, linked to what they are built on.
+
+### DAG
+
+- Unfocused, it draws the chosen band; past 400 nodes it asks for a focus or a filter instead.
+- Focused, it draws 2 hops each way, top to bottom. Past 25 nodes it opens centered on the focus at a readable zoom.
+- A typed name that several nodes share picks the catalog node.
+
+### ERD
+
+- Relationships come from dbterd, by the algorithm in `dbterd.algo`: relationship tests by default, or model contracts.
+- Every related table is drawn, with all its columns. Past 100 tables, those without a relationship are hidden and the page says how many; a focus or a schema filter shows them.
+- Focusing a table draws its direct neighbors, with key columns only.
+- When dbterd can't read the project, the site is still built, with an empty ERD and a warning.
+
+### Column lineage
+
+- Lineage is **value lineage**: the columns a column's value is computed from. A column used only in a join, a filter or a grouping is not upstream.
+- It comes from dbt when the info schema carries it, else from parsing the compiled SQL in the warehouse's dialect (`dialect` overrides it). A model that can't be parsed is skipped, logged and counted; the build goes on.
+- The **column trace** draws everything a column derives from and feeds, one card per model with only the traced columns. Hops are added nearest first while it stays within 60 models; the first hop is always whole, and the page says how many models it left out. A column re-centers the trace, a model name opens its page.
+
+### Health Check
+
+- Scores the project on 6 dimensions (testing, modeling, documentation, structure, performance, governance) with the rules of dbt-project-evaluator, from the manifest alone.
+- `health` in the configuration sets thresholds and turns off rules or dimensions. A project adds rules with `rules_module`, a package with the `dbdocs.health_rules` entry point. A rule that fails is skipped and logged.
+- A rule's findings show 20 at a time. Test results from `run_results.json` show on each node page.
+
+## API
+
+`generate` writes the same data as JSON files under `api/v1/`: `index.json`, `nodes/<id>.json` (with its dependencies and column lineage in both directions), `lineage.json`, `column-lineage.json` and `health.json`. Each names its JSON Schema, which is published beside it.
+
+## Versions
+
+- `deploy --version` writes `<output_dir>/<label>/` and updates `versions.json`; the site then shows a version switcher. `--alias` copies it to a name that moves, such as `latest`. `--delete` removes a version and its aliases.
+- A label has letters, digits, dots, dashes and underscores only.
+- The root redirects to the default alias, unless it already has an `index.html`.
+- `--push` does the same in the root of the `gh-pages` branch and pushes it. It keeps the versions already there, never forces, and leaves the caller's branch, uncommitted work and output directory alone.
+
+## Diff
+
+- Compares two generated sites; `HEAD` defaults to the output directory. Lists added, removed and changed nodes, as Markdown or JSON.
+- A column is listed when it was removed, its type changed, or its calculation changed, with every downstream column it reaches.
+- Building into another database or schema is not a change.
+- A changed join, filter or grouping lists the model as `SQL` changed, without naming columns.
+
+## GitHub Action
+
+- `uses: datnguye/dbt-docs@<ref>` needs the dbt artifacts already built in the job.
+- On a pull request it builds the site, compares it with the published alias, and writes the diff to the job summary and to one comment it keeps up to date. With nothing published yet, or no right to comment, it says so and passes.
+- On any other event it publishes with `deploy --push`.

@@ -80,9 +80,10 @@ select = ["E", "F", "I", "UP", "B", "SIM", "PLC0415"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers --strict-config"
+pythonpath = [".claude/hooks"]
 
 [tool.coverage.run]
-source = ["dbdocs"]
+source = ["dbdocs", ".claude/hooks"]
 branch = true
 omit = [
   "dbdocs/__main__.py",

@@ -5,7 +5,7 @@ description: Run the pytest suite with the 100% coverage gate and report pass/fa
 Run the suite:
 
 ```
-uv run pytest --cov=dbdocs --cov-report=term-missing --cov-fail-under=100
+uv run pytest --cov --cov-report=term-missing --cov-fail-under=100
 ```
 
 Report:

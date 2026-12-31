@@ -13,10 +13,26 @@ on:
       - ".github/workflows/ci_pr.yml"
       - ".github/scripts/**"
       - "action.yml"
+      - ".claude/hooks/**"
+      - "docs/agentic/**"
 
 permissions: read-all
 
 jobs:
+  spec-guard:
+    if: startsWith(github.event.pull_request.title, 'feat') || startsWith(github.event.pull_request.title, 'fix')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Product code moves with its contract and its tests
+        env:
+          BASE: origin/${{ github.base_ref }}
+          TESTS_ONLY: ${{ startsWith(github.event.pull_request.title, 'fix') && '--tests-only' || '' }}
+        run: python3 .claude/hooks/spec_guard.py --base "$BASE" $TESTS_ONLY
+
   build-and-test:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -51,9 +67,10 @@ jobs:
         run: |
           uv run ruff format --check .
           uv run ruff check .
+          uv run python .claude/hooks/repo_check.py
 
       - name: Run tests at 100% coverage
-        run: uv run pytest --cov=dbdocs --cov-report=term-missing --cov-fail-under=100
+        run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=100
 
   action:
     runs-on: ubuntu-24.04

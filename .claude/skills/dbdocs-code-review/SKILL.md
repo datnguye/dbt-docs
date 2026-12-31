@@ -36,7 +36,7 @@ generate path). The other three dimensions are domain-scoped:
 Always run all six dimension checks; report "none" for a dimension with no
 findings rather than skipping it.
 
-**Authority:** `.claude/design_patterns.md` (patterns + `file:line` citations) and
+**Authority:** `docs/agentic/practices/patterns.md` (patterns + `file:line` citations) and
 `.claude/skills/spa-site/SKILL.md` (the SPA/data-dict contract). The cited
 **symbol** is authoritative; line numbers drift — grep the symbol.
 
@@ -45,7 +45,7 @@ findings rather than skipping it.
 ```bash
 uv run ruff format --check . && uv run ruff check .
 uv run ruff check --select PLC0415 .        # no inline imports
-uv run pytest --cov=dbdocs --cov-report=term-missing --cov-fail-under=100
+uv run pytest --cov --cov-report=term-missing --cov-fail-under=100
 ```
 
 A green baseline is table stakes; the review is about what the gates *don't*
@@ -98,7 +98,7 @@ New Python surface should extend an established seam, not invent a parallel one.
 ## Dimension 3 — Align with design patterns
 
 **Applies to every change** (Python, SPA, CSS, config, docs, tests).
-Cross-check the change against the full catalogue in `.claude/design_patterns.md`
+Cross-check the change against the full catalogue in `docs/agentic/practices/patterns.md`
 — not just the patterns below. For each pattern the change touches, confirm it
 **extends** the pattern rather than forking it. The patterns span all tiers:
 the pipeline-stage layout, the config object, the data dict, artifact loading,
@@ -134,7 +134,7 @@ checks:
   an empty-but-enabled section when the artifact is absent; parse with the right
   library (`artifact-parser` for run_results, not the manifest parser); status
   enums read via `.value`.
-- **If the change adds or removes a load-bearing pattern**, `.claude/design_patterns.md`
+- **If the change adds or removes a load-bearing pattern**, `docs/agentic/practices/patterns.md`
   must be updated in the same change (new entry + TOC + a concrete `file:line`
   citation). Flag a missing/stale doc update as a finding.
 

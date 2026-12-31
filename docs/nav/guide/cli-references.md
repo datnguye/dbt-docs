@@ -1,6 +1,6 @@
 # CLI Reference
 
-dbdocs is a [click](https://click.palletsprojects.com/) group with three
+dbdocs is a [click](https://click.palletsprojects.com/) group with four
 sub-commands. Run `dbdocs --help` or `dbdocs <command> --help` for the canonical,
 always-up-to-date option list.
 

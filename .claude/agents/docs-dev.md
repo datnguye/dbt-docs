@@ -48,11 +48,14 @@ mkdocs-material, mike, or Jinja2 templating — those are gone.
 
 ## Workflow
 
-1. Read the relevant files under `dbdocs/`.
-2. Make the change.
+Work spec-first and test-first (the `deliver` skill): if `docs/agentic/spec.md` doesn't
+describe the behaviour you were asked for, say so and stop — that is a `/spec` first.
+
+1. Read the spec section and the relevant files under `dbdocs/`.
+2. Write the failing test, watch it fail for the right reason, then make the change.
 3. Run `uv run ruff format . && uv run ruff check .`.
-4. Run `uv run pytest --cov=dbdocs --cov-report=term-missing`.
-5. Ensure coverage is 100%. Add tests before reporting done. Only `# pragma: no
+4. Run `uv run pytest --cov --cov-report=term-missing`.
+5. Ensure coverage is 100%. Only `# pragma: no
    cover` lines that are genuinely untestable I/O boundaries, and say so.
 6. **If the change touches the rendered SPA** — the bundle (`site/bundle/**`:
    `index.html`, `assets/{css,js}/`) or the React Flow graph (`frontend/**`) —

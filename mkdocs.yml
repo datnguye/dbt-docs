@@ -13,6 +13,7 @@ exclude_docs: |
   dbdocs-demo.yml
   tuva-demo.yml
   scripts/
+  agentic/
 
 nav:
   - dbdocs:

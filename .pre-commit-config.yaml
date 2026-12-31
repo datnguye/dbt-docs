@@ -6,6 +6,13 @@ repos:
       - id: commitizen
         name: Check Commit Message
         stages: [commit-msg]
+  - repo: local
+    hooks:
+      - id: commit-guard
+        name: One conventional line per commit
+        entry: python .claude/hooks/commit_guard.py
+        language: python
+        stages: [commit-msg]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
     hooks:
