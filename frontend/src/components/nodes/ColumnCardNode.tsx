@@ -1,4 +1,5 @@
-import { Handle, Position, type NodeProps } from "@xyflow/react";
+import type { FocusEvent } from "react";
+import { Handle, Position, useReactFlow, type NodeProps } from "@xyflow/react";
 import { RTYPE_COLORS } from "@/components/nodes/LineageNode";
 
 export interface ColumnCardData extends Record<string, unknown> {
@@ -13,12 +14,25 @@ export function columnHash(id: string, column: string): string {
   return `#/column/${encodeURIComponent(id)}?col=${encodeURIComponent(column)}`;
 }
 
-/** A model on a column's trace: the header opens its page, a column re-centers the trace. */
-export function ColumnCardNode({ data }: NodeProps): JSX.Element {
+/**
+ * A model on a column's trace: the header opens its page, a column re-centers the trace.
+ * Keyboard focus pans the canvas, so the focused link is never off screen.
+ */
+export function ColumnCardNode({ data, positionAbsoluteX, positionAbsoluteY }: NodeProps): JSX.Element {
+  const { getZoom, setCenter } = useReactFlow();
   const card = data as ColumnCardData;
+  const panToFocus = (event: FocusEvent<HTMLElement>) => {
+    if (!event.target.matches(":focus-visible")) return;
+    const zoom = getZoom();
+    const link = event.target.getBoundingClientRect();
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = positionAbsoluteX + (link.left + link.width / 2 - box.left) / zoom;
+    const y = positionAbsoluteY + (link.top + link.height / 2 - box.top) / zoom;
+    void setCenter(x, y, { zoom });
+  };
   const color = RTYPE_COLORS[card.resourceType] ?? "var(--border, #888)";
   return (
-    <div className="dbd-col-card" style={{ borderTopColor: color }}>
+    <div className="dbd-col-card" style={{ borderTopColor: color }} onFocus={panToFocus}>
       <a className="dbd-col-card-name" href={`#/node/${encodeURIComponent(card.id)}`} title={card.id}>
         {card.label}
       </a>

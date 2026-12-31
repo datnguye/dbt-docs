@@ -6,6 +6,11 @@ and its standalone packages, an open-source healthcare data model by
 static analysis, using Tuva's synthetic data: no real patients were documented in the
 making of this demo.
 
+The schema also lists the macros of the packages Tuva builds on:
+[dbt](https://github.com/dbt-labs/dbt-adapters),
+[dbt-duckdb](https://github.com/duckdb/dbt-duckdb) and
+[dbt-utils](https://github.com/dbt-labs/dbt-utils), each under its own license.
+
 dbdocs is not affiliated with Tuva Health. Tuva's code is licensed under
 [Apache 2.0](https://github.com/tuva-health/tuva/blob/main/LICENSE). Two small
 changes were made so it passes strict static analysis on DuckDB, both in

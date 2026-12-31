@@ -167,6 +167,7 @@ def _node_record(
         "tags": list(getattr(entity, "tags", []) or []),
         "relation_name": getattr(entity, "relation_name", "") or "",
         "columns": _columns(entity, catalog_node, column_tests),
+        "in_catalog": bool(catalog_node),
         "language": getattr(entity, "language", "") or "",
         "raw_code": getattr(entity, "raw_code", "") or "",
         "compiled_code": getattr(entity, "compiled_code", "") or "",

@@ -35,7 +35,7 @@ def _git(*args: str, cwd: "Path | None" = None) -> str:
 
 def _start_point() -> str:
     """The published ``gh-pages`` commit, or a new empty one when there is none yet."""
-    if _git("ls-remote", "--heads", "origin", BRANCH):
+    if _git("ls-remote", "origin", f"refs/heads/{BRANCH}"):
         _git("fetch", "origin", BRANCH)
         return _git("rev-parse", "FETCH_HEAD")
     return _git("commit-tree", _git("mktree"), "-m", f"start {BRANCH}")
@@ -52,6 +52,11 @@ def gh_pages_checkout(message: str) -> Iterator[Path]:
         root = Path(tmp) / BRANCH
         _git("worktree", "add", "--detach", str(root), _start_point())
         try:
+            if (
+                _git("config", "--get", "--type=bool", "--default=false", "core.sparseCheckout")
+                == "true"
+            ):
+                _git("sparse-checkout", "disable", cwd=root)
             yield root
             (root / ".nojekyll").touch()
             _git("add", "--all", "--force", cwd=root)

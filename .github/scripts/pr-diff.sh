@@ -7,23 +7,27 @@ dbdocs() { "$RUNNER_TEMP/dbdocs/bin/dbdocs" ${CONFIG:+-c "$CONFIG"} "$@"; }
 
 base="$RUNNER_TEMP/dbdocs-base.json.gz"
 report="$RUNNER_TEMP/dbdocs-diff.md"
-marker='<!-- dbdocs-diff -->'
+export MARKER="<!-- dbdocs-diff: $ALIAS ${PROJECT_DIR:-.} -->"
 comments="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
 
 dbdocs generate
 
-if ! git fetch --quiet --depth 1 origin gh-pages ||
-  ! git show "FETCH_HEAD:$ALIAS/dbdocs-data.json.gz" > "$base"; then
+published=$(git ls-remote origin refs/heads/gh-pages)
+if [ -n "$published" ]; then
+  git fetch --quiet --depth 1 origin gh-pages
+fi
+if [ -z "$published" ] || ! git show "FETCH_HEAD:$ALIAS/dbdocs-data.json.gz" > "$base"; then
   echo "::notice::No docs published under '$ALIAS' on gh-pages yet, so there is nothing to compare with."
   exit 0
 fi
 
-dbdocs diff "$base" --output "$report"
+printf '%s\n' "$MARKER" > "$report"
+dbdocs diff "$base" >> "$report"
 cat "$report" >> "$GITHUB_STEP_SUMMARY"
 
 upsert_comment() {
   local id
-  id=$(gh api --paginate "$comments" --jq ".[] | select(.body | startswith(\"$marker\")) | .id") || return 1
+  id=$(gh api --paginate "$comments" --jq '.[] | select(.body | startswith(env.MARKER)) | .id') || return 1
   id=${id%%$'\n'*}
   if [ -n "$id" ]; then
     gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$report"

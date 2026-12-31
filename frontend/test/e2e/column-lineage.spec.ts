@@ -25,3 +25,30 @@ test("a column without lineage says so", async ({ page }) => {
   await page.goto(`index.html#/column/${ORDERS}?col=nope`);
   await expect(page.locator(".dbd-graph-empty")).toContainText("No column lineage found");
 });
+
+test("a link to a model that is gone shows the whole overview", async ({ page }) => {
+  await page.goto("index.html#/column/nope?col=x");
+  await expect(page.locator("#erd-heading")).toBeVisible();
+  await expect(page.locator("#app .content-foot")).toHaveCount(1);
+});
+
+test("the title of a link without a column has no trailing dot", async ({ page }) => {
+  await page.goto(`index.html#/column/${ORDERS}`);
+  await expect(page.locator("h1")).toHaveText("Column lineage: orders");
+});
+
+test("the traced column is readable in the dark theme", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("dbdocs-theme", "dark"));
+  await page.goto(`index.html#/column/${ORDERS}?col=order_total`);
+  const contrast = await page.locator('.dbd-col-row a[aria-current="true"]').evaluate((link) => {
+    const luminance = (color: string) => {
+      const [r, g, b] = color.match(/[\d.]+/g)!.map((v) => Number(v) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const style = getComputedStyle(link);
+    const [dark, light] = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => a - b);
+    return (light + 0.05) / (dark + 0.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+});

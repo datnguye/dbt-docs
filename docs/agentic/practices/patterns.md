@@ -513,7 +513,8 @@ const dagKeep = useMemo(() => {
 pair. `traceColumn` (`frontend/src/lib/columnLineage.ts`) adds whole hops, nearest first, while
 the drawing stays within `MAX_COLUMN_LINEAGE_NODES`; the first hop is always complete and the
 number of models left out is shown. It reads `columnLineage` from the payload as is, and compares
-column names lower-cased because upstream refs carry the warehouse's casing.
+column names lower-cased because upstream refs carry the warehouse's casing. `ColumnCardNode`
+pans the canvas to a link that gets keyboard focus.
 
 ## Pluggable graph layout (dagre / radial registry)
 
@@ -599,9 +600,8 @@ edges stay visible); unfocused, it filters `data.nodes` by `layerTypes(layer)`
 **first**, then the multi-select `rtype` Set (when non-empty), then `schema` —
 still windowing before layout (over `MAX_UNFOCUSED_DAG_NODES` it returns an empty
 Set and shows the placeholder, per **Windowed graph rendering**). The empty state
-is split by `hasFilter` (`rtype.size > 0 || schema || layer !== "catalog"`):
-`dagFilterEmpty` ("clear the filter") vs `dagTooLarge` (the "focus a node"
-cap placeholder) — don't collapse the two.
+is split: `dagTooLarge` (more matches than the cap, the "focus a node" placeholder) vs
+`dagFilterEmpty` (nothing matches, "clear the filter") — don't collapse the two.
 
 The controls are real form elements: `LayerControl` is a segmented `<button>`
 group of four bands (`aria-pressed`, `role="group"`); `RtypeDropdown` is a
@@ -645,7 +645,7 @@ if (ids.length > MAX_UNFOCUSED_DAG_NODES) return new Set<string>();
 
 - `frontend/src/lib/types.ts` — `DagLayer`, the extended `ResourceType` union
 - `frontend/src/lib/data.ts` — `CATALOG_RTYPES`, `SEMANTIC_RTYPES`, `OTHER_RTYPES`, `layerTypes`, `buildDagFlow`
-- `frontend/src/components/GraphApp.tsx` — `LayerControl` (4 bands), `RtypeDropdown`, `CATALOG_ORDER`/`SEMANTIC_ORDER`/`OTHER_ORDER`, `dagKeep`, `hasFilter`, `dagFilterEmpty`/`dagTooLarge`, `buildDagHash`, `MAX_UNFOCUSED_DAG_NODES`
+- `frontend/src/components/GraphApp.tsx` — `LayerControl` (4 bands), `RtypeDropdown`, `CATALOG_ORDER`/`SEMANTIC_ORDER`/`OTHER_ORDER`, `matching`, `dagKeep`, `dagFilterEmpty`/`dagTooLarge`, `buildDagHash`, `MAX_UNFOCUSED_DAG_NODES`
 - `frontend/src/main.tsx` — `parseLayer`, `data-layer` dataset → `initialLayer`
 - `dbdocs/site/bundle/assets/js/service/service.js` — `_SEMANTIC_TYPES`/`_OTHER_TYPES`/`_CATALOG_RTYPES`, `resourceTabs`, `navSections`, `tabForRtype` (the sidebar mirror)
 - `frontend/test/unit/layerTypes.test.ts`, `frontend/test/unit/RtypeDropdown.test.tsx`
@@ -801,11 +801,13 @@ git revisions, so any published site can be the base. A column counts as changed
 removed, retyped or recalculated; "recalculated" compares `column_expressions` (the sqlglot
 lineage chain) and is parsed only for models whose `raw_code` differs. Never compare
 `compiled_code` directly: a CI build compiles into another schema, which is not a change.
-Impact walks `columnLineage` transitively over the union of both sites, so a removed column
-still finds its former dependents. Column names compare case-insensitively.
+Columns are compared only when both sides have the node `in_catalog`; the rest is listed as
+`unchecked`, because a YAML-only column list would read as removals. Values from a site reach
+the Markdown only through `_code`: they are untrusted. Impact walks `columnLineage`
+transitively over the union of both sites, so a removed column still finds its former dependents. Column names compare case-insensitively.
 
 `action.yml` is a thin wrapper: `deploy --push` on push, `.github/scripts/pr-diff.sh` on pull
-requests, which finds its own comment by `MARKDOWN_MARKER`. Inputs reach the shell through
+requests, which finds its own comment by a marker line it adds itself. Inputs reach the shell through
 `env`, never by `${{ }}` interpolation inside `run`.
 
 ### Example
@@ -817,7 +819,7 @@ result = diff_module.compare(
 )
 ```
 
-- `dbdocs/site/diff.py` — `load_site`, `compare`, `to_markdown`, `MARKDOWN_MARKER`
+- `dbdocs/site/diff.py` — `load_site`, `compare`, `to_markdown`, `_code`
 - `dbdocs/extract/column_lineage.py` — `column_expressions`
 - `action.yml`, `.github/scripts/pr-diff.sh`
 
@@ -1532,8 +1534,8 @@ what parquet left empty. Column types are the exception: catalog.json type, then
 `data_type_actual`, then the declared type, then `data_type_inferred` (Arrow form such as
 `Int64`, weaker than a warehouse type). Staged unit-test checksums are flattened to a
 string because v12 declares a string while dbt 2.0 emits an object. Parquet keeps run
-history, so `build_run_results` takes the latest invocation that contains tests rather
-than the last (possibly test-less) `run_results.json`.
+history, so `build_run_results` takes the latest invocation that contains tests (chosen from
+the result rows: dbt can omit a run from `dbt_rt.invocations`) rather than the last (possibly test-less) `run_results.json`.
 
 `columnLineage` comes from `dbt.column_lineage` when it has value rows: the builder passes
 it to `build_data(column_lineage)`, which then skips the CPU-heavy sqlglot pass entirely (parent to child, remapped to `{"node.col": [{node, column}]}`, deduplicated and sorted

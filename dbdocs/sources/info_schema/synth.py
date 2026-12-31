@@ -395,11 +395,13 @@ def build_manifest(reader: InfoSchemaReader, json_manifest: "dict | None" = None
     columns = _columns(reader)
     semantic_parts = _semantic_parts(reader)
     manifest: dict = {section: {} for section in _ALL_SECTIONS}
+    model_names = {row.get("name") for row in reader.table("dbt.models")}
 
     jobs = [
         (section, kind, builder, row)
         for table, section, kind, builder in _COLLECTIONS
         for row in reader.table(table)
+        if section != "unit_tests" or row.get("model") in model_names
     ]
     jobs += [
         ("nodes", kind, _physical, row)
@@ -550,15 +552,29 @@ def _run_result(row: dict, json_result: "dict | None") -> dict:
 
 
 def _latest_invocation(reader: InfoSchemaReader, rows: "list[dict]") -> "dict | None":
-    with_tests = {
-        r["invocation_id"] for r in rows if r["unique_id"].split(".")[0] in ("test", "unit_test")
+    """The newest invocation that ran tests.
+
+    Chosen among the result rows, because dbt can write a run's results without listing
+    the run in ``dbt_rt.invocations``; the listing only adds its version and timing.
+    """
+    listed = {i["invocation_id"]: i for i in reader.table("dbt_rt.invocations")}
+    started = {
+        r["invocation_id"]: r.get("created_at")
+        or listed.get(r["invocation_id"], {}).get("generated_at")
+        or datetime.min.replace(tzinfo=timezone.utc)
+        for r in rows
+        if r["unique_id"].split(".")[0] in ("test", "unit_test")
     }
-    candidates = [i for i in reader.table("dbt_rt.invocations") if i["invocation_id"] in with_tests]
-    if not candidates:
+    if not started:
         return None
-    return max(
-        candidates, key=lambda i: i.get("generated_at") or datetime.min.replace(tzinfo=timezone.utc)
-    )
+    latest = max(started, key=started.__getitem__)
+    invocation = listed.get(latest, {})
+    created_at = next(r.get("created_at") for r in rows if r["invocation_id"] == latest)
+    return {
+        **invocation,
+        "invocation_id": latest,
+        "generated_at": invocation.get("generated_at") or created_at,
+    }
 
 
 def build_run_results(
