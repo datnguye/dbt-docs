@@ -40,6 +40,17 @@ describe("traceColumn", () => {
     expect(trace.hiddenNodes).toBe(1);
   });
 
+  it("never drops columns of models it already draws", () => {
+    const columnLineage: Record<string, { node: string; column: string }[]> = {};
+    for (let i = 0; i < 5; i++) {
+      columnLineage[`m.m${i}.x`] = [ref("m.src", "x")];
+      columnLineage[`m.m${i}.y`] = [ref(`m.m${(i + 1) % 5}`, "x")];
+    }
+    const trace = traceColumn({ nodes: {}, columnLineage } as unknown as DbdocsData, "m.src", "x", 2);
+    expect(trace.hiddenNodes).toBe(0);
+    expect(trace.edges).toHaveLength(10);
+  });
+
   it("returns just the column when nothing is known about it", () => {
     expect(traceColumn(DATA, "m.orders", "nope")).toEqual({
       cards: [{ id: "m.orders", columns: ["nope"] }], edges: [], hiddenNodes: 0,

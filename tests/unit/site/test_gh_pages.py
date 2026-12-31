@@ -102,3 +102,17 @@ def test_missing_git_is_a_deploy_error(project, monkeypatch):
     monkeypatch.setenv("PATH", "")
     with pytest.raises(DeployError, match="failed"):
         gh_pages._git("status")
+
+
+def test_first_publish_next_to_a_branch_with_a_similar_name(project, remote):
+    _git(project, "push", "origin", "main:refs/heads/feature/gh-pages")
+    deploy_mod.deploy(DbDocsConfig(), "1.0", push=True)
+    assert "1.0/index.html" in _published(remote)
+
+
+def test_push_from_a_sparse_checkout(project, remote):
+    deploy_mod.deploy(DbDocsConfig(), "1.0", push=True)
+    _git(project, "sparse-checkout", "set", "models")
+    deploy_mod.deploy(DbDocsConfig(), "2.0", push=True)
+    assert {"1.0/index.html", "2.0/index.html"} <= _published(remote)
+    assert _git(project, "sparse-checkout", "list") == "models"

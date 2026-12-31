@@ -68,7 +68,13 @@ def column_expressions(
 
 
 def _step_sql(expression: exp.Expression) -> str:
-    return expression.name if isinstance(expression, exp.Table) else expression.sql()
+    if isinstance(expression, exp.Table):
+        return expression.name
+    bare = expression.copy()
+    for table in bare.find_all(exp.Table):
+        table.set("db", None)
+        table.set("catalog", None)
+    return bare.sql(comments=False)
 
 
 def _map_table(table: exp.Table, relation_to_node: dict) -> "str | None":

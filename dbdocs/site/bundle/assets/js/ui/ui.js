@@ -93,14 +93,15 @@ export function route() {
   }
   var r = svc.parseHash(location.hash);
   var routeNode = r.view === "node" && r.id ? svc.node(r.id) : null;
+  var columnNode = r.view === "column" && r.id ? svc.node(r.id) : null;
   if (routeNode) renderNode(routeNode);
   else if (r.view === "dag") renderDag(r.query.focus, r.query.rtype, r.query.schema, r.query.layer);
-  else if (r.view === "column" && svc.node(r.id)) renderColumnLineage(svc.node(r.id), r.query.col || "");
+  else if (columnNode) renderColumnLineage(columnNode, r.query.col || "");
   else if (r.view === "health") renderHealth(r.query.d);
   else if (r.view === "about") renderAbout();
   else if (r.view === "erd") { renderOverview(r.query.erd_focus, r.query.erd_schema); _scrollToErd(); }
   else renderOverview(r.query.erd_focus, r.query.erd_schema);
-  if (r.view !== "dag" && r.view !== "column") app.appendChild(contentFooter());
+  if (r.view !== "dag" && !columnNode) app.appendChild(contentFooter());
   highlightNav(r);
   app.focus();
   app.scrollTop = 0;
@@ -275,6 +276,7 @@ function renderSidebarBody(tabKey) {
   } else {
     sidebar.appendChild(panel);
   }
+  markActiveNode(svc.parseHash(location.hash));
 }
 
 export function buildNav() {
@@ -323,7 +325,10 @@ export function buildNav() {
     class: "nav-filter", type: "search", id: "nav-filter",
     placeholder: "Filter…", autocomplete: "off",
   });
-  filter.addEventListener("input", function () { filterNav(filter.value); });
+  filter.addEventListener("input", function () {
+    if (!filter.value.trim()) renderSidebarBody(_activeNavTab);
+    filterNav(filter.value);
+  });
   sidebar.appendChild(filter);
 
   renderSidebarBody(_activeNavTab);
@@ -374,6 +379,15 @@ function filterNav(query) {
   });
 }
 
+function markActiveNode(r) {
+  var a = r.id && sidebar.querySelector('[data-node="' + (window.CSS && CSS.escape ? CSS.escape(r.id) : r.id) + '"]');
+  if (!a) return;
+  a.classList.add("active");
+  var schemaSection = a.closest(".nav-schema");
+  if (schemaSection) schemaSection.open = true;
+  a.scrollIntoView({ block: "nearest" });
+}
+
 function highlightNav(r) {
   sidebar.querySelectorAll("[data-node], [data-nav]").forEach(function (a) { a.classList.remove("active"); });
   if ((r.view === "node" || r.view === "column") && r.id) {
@@ -383,13 +397,7 @@ function highlightNav(r) {
       var sec = sidebar.querySelector('.nav-sl-section[data-sl-rtype="' + n.resource_type + '"]');
       if (sec) sec.open = true;
     }
-    var a = sidebar.querySelector('[data-node="' + (window.CSS && CSS.escape ? CSS.escape(r.id) : r.id) + '"]');
-    if (a) {
-      a.classList.add("active");
-      var schemaSection = a.closest(".nav-schema");
-      if (schemaSection) schemaSection.open = true;
-      a.scrollIntoView({ block: "nearest" });
-    }
+    markActiveNode(r);
   } else {
     var navKey = r.view === "dag" ? "dag" : r.view === "health" ? "health" : "overview";
     var nav = sidebar.querySelector('[data-nav="' + navKey + '"]');
@@ -1369,7 +1377,7 @@ function renderColumnLineage(n, column) {
   host.setAttribute("data-col", column);
   appendGraphPage([
     "Column lineage: ",
-    el("a", { href: "#/node/" + encodeURIComponent(n.id) + "?col=" + encodeURIComponent(column) }, [n.label + "." + column]),
+    el("a", { href: "#/node/" + encodeURIComponent(n.id) + "?col=" + encodeURIComponent(column) }, [n.label + (column ? "." + column : "")]),
   ], host);
 }
 

@@ -3,7 +3,6 @@ import importlib.metadata
 import json
 import socketserver
 from http.server import SimpleHTTPRequestHandler
-from pathlib import Path
 
 import click
 
@@ -144,7 +143,13 @@ def deploy(config: DbDocsConfig, version, alias, title, delete, push, info_schem
     show_default=True,
     help="Markdown reads well as a pull-request comment.",
 )
-@click.option("-o", "--output", default=None, help="Write to this file instead of stdout.")
+@click.option(
+    "-o",
+    "--output",
+    type=click.File("w", encoding="utf-8"),
+    default="-",
+    help="Write to this file instead of stdout.",
+)
 @click.pass_obj
 def diff(config: DbDocsConfig, base, head, output_format, output):
     """Show what changed between two generated sites, and which columns it affects.
@@ -163,7 +168,4 @@ def diff(config: DbDocsConfig, base, head, output_format, output):
         if output_format == "markdown"
         else json.dumps(result, indent=2) + "\n"
     )
-    if output:
-        Path(output).write_text(rendered, encoding="utf-8")
-    else:
-        click.echo(rendered, nl=False)
+    output.write(rendered)

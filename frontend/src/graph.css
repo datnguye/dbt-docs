@@ -301,9 +301,10 @@
   line-height: 23px;
 }
 .dbd-col-row a[aria-current] {
-  border-radius: 0 0 6px 6px;
-  background: var(--accent, #2f6feb);
-  color: #fff;
+  background: var(--accent-soft, #e7f0ff);
+  box-shadow: inset 0 0 0 1px var(--accent, #2f6feb);
+  color: var(--text, #1f2328);
+  font-weight: 700;
 }
 .dbd-col-row .react-flow__handle {
   width: 5px;

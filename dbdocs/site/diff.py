@@ -7,6 +7,7 @@ or warehouse is involved.
 
 import gzip
 import json
+import re
 import zlib
 from collections import defaultdict
 from pathlib import Path
@@ -14,8 +15,8 @@ from pathlib import Path
 from dbdocs.core.exceptions import DiffError
 from dbdocs.extract.column_lineage import column_expressions
 
-#: Lets CI find and update its own pull-request comment.
-MARKDOWN_MARKER = "<!-- dbdocs-diff -->"
+#: GitHub refuses a comment body over 65,536 characters; the rest is room for a marker.
+MAX_COMMENT_LENGTH = 65_000
 
 PAYLOAD_NAMES = ("dbdocs-data.json.gz", "dbdocs-data.json")
 _COMPARED_FIELDS = {
@@ -23,8 +24,10 @@ _COMPARED_FIELDS = {
     "access": "access",
     "contract_enforced": "contract",
 }
+_CATALOGED_TYPES = ("model", "seed", "snapshot")
 _MAX_ROWS = 50
-_MAX_AFFECTED = 8
+_MAX_LISTED = 8
+_CUT_NOTE = "\n… cut to fit a comment: run `dbdocs diff --format json` for all of it.\n"
 
 
 def load_site(path: "str | Path") -> dict:
@@ -46,16 +49,19 @@ def load_site(path: "str | Path") -> dict:
 
 
 def compare(base: dict, head: dict) -> dict:
-    """``{added, removed, modified, columns}`` between two site data dicts.
+    """``{added, removed, modified, columns, unchecked}`` between two site data dicts.
 
     ``columns`` lists every column of a surviving node that was removed, retyped or
     recalculated, each with the downstream columns that (transitively) derive from it.
+    ``unchecked`` lists the surviving nodes the warehouse catalog lacks on either side:
+    their column list is incomplete, so only their calculations are compared.
     """
     base_nodes, head_nodes = base["nodes"], head["nodes"]
+    surviving = sorted(set(base_nodes) & set(head_nodes))
     children = _children(base, head)
     schemas = _sql_schema(base_nodes), _sql_schema(head_nodes)
     modified, columns = [], []
-    for node_id in sorted(set(base_nodes) & set(head_nodes)):
+    for node_id in surviving:
         before, after = base_nodes[node_id], head_nodes[node_id]
         changes = _node_changes(before, after)
         added, changed = _column_changes(node_id, base, head, schemas)
@@ -83,6 +89,13 @@ def compare(base: dict, head: dict) -> dict:
         "removed": sorted(set(base_nodes) - set(head_nodes)),
         "modified": modified,
         "columns": columns,
+        "unchecked": [
+            node_id
+            for node_id in surviving
+            if head_nodes[node_id].get("resource_type") in _CATALOGED_TYPES
+            and head_nodes[node_id].get("materialization") != "ephemeral"
+            and not _cataloged(base_nodes[node_id], head_nodes[node_id])
+        ],
     }
 
 
@@ -90,12 +103,17 @@ def to_markdown(diff: dict) -> str:
     """Render a ``compare`` result as a pull-request comment."""
     affected = {(ref["node"], ref["column"]) for c in diff["columns"] for ref in c["affects"]}
     lines = [
-        MARKDOWN_MARKER,
         "## dbdocs diff",
         "",
         f"**{len(diff['modified'])} changed** · {len(diff['added'])} added · "
         f"{len(diff['removed'])} removed · **{len(affected)} downstream columns affected**",
     ]
+    if diff["unchecked"]:
+        lines += [
+            "",
+            f"_{len(diff['unchecked'])} model(s) are missing from the warehouse catalog on one "
+            "side, so removed, retyped and new columns can't be told there._",
+        ]
     if diff["columns"]:
         lines += ["", "### Column impact", "", "| Column | Change | Affects |", "|---|---|---|"]
         ranked = sorted(diff["columns"], key=lambda c: -len(c["affects"]))
@@ -107,7 +125,23 @@ def to_markdown(diff: dict) -> str:
         if diff[title]:
             lines += ["", f"### {title.capitalize()}", ""]
             lines += _capped([f"- {_code(node_id)}" for node_id in diff[title]], "- … {} more")
-    return "\n".join(lines) + "\n"
+    text = "\n".join(lines) + "\n"
+    if len(text) <= MAX_COMMENT_LENGTH:
+        return text
+    return text[: text.rindex("\n", 0, MAX_COMMENT_LENGTH - len(_CUT_NOTE)) + 1] + _CUT_NOTE
+
+
+def _cataloged(before: dict, after: dict) -> bool:
+    return bool(before.get("in_catalog") and after.get("in_catalog"))
+
+
+def _edited_macros(before: dict, after: dict) -> "list[str]":
+    """Project macros the node calls whose code differs; package upgrades don't count."""
+    old, new = (
+        {m["name"]: m["sql"] for m in n.get("macros") or [] if m["package"] == n.get("package")}
+        for n in (before, after)
+    )
+    return sorted(name for name in set(old) & set(new) if old[name] != new[name])
 
 
 def _node_changes(before: dict, after: dict) -> "list[str]":
@@ -116,7 +150,7 @@ def _node_changes(before: dict, after: dict) -> "list[str]":
         old, new = before.get(field), after.get(field)
         if old != new:
             changes.append(f"{label} {old or 'none'} → {new or 'none'}")
-    return changes
+    return changes + [f"macro {name}" for name in _edited_macros(before, after)]
 
 
 def _column_changes(node_id: str, base: dict, head: dict, schemas: tuple) -> "tuple[list, list]":
@@ -125,6 +159,8 @@ def _column_changes(node_id: str, base: dict, head: dict, schemas: tuple) -> "tu
     old = {c["name"].lower(): c for c in before.get("columns") or []}
     new = {c["name"].lower(): c for c in after.get("columns") or []}
     recalculated = _recalculated(node_id, base, head, schemas, sorted(set(old) & set(new)))
+    if not _cataloged(before, after):
+        return [], [(name, "calculation") for name in sorted(recalculated)]
     changed = []
     for name in sorted(old):
         if name not in new:
@@ -141,9 +177,9 @@ def _column_changes(node_id: str, base: dict, head: dict, schemas: tuple) -> "tu
 def _recalculated(
     node_id: str, base: dict, head: dict, schemas: tuple, names: "list[str]"
 ) -> "set[str]":
-    """Columns whose expression chain differs; only parsed when the model's SQL was edited."""
+    """Columns whose expression chain differs; only parsed when the SQL or a macro was edited."""
     before, after = base["nodes"][node_id], head["nodes"][node_id]
-    if before.get("raw_code") == after.get("raw_code"):
+    if before.get("raw_code") == after.get("raw_code") and not _edited_macros(before, after):
         return set()
     old, new = (
         column_expressions(
@@ -200,7 +236,19 @@ def _capped(rows: "list[str]", overflow: str) -> "list[str]":
 
 
 def _code(text: str) -> str:
-    return "`" + str(text).replace("`", "'").replace("|", "\\|").replace("\n", " ") + "`"
+    one_line = " ".join(str(text).split()).replace("`", "'")
+    return "`" + re.sub(r"\\*\|", r"\\|", one_line) + "`"
+
+
+def _change(change: str) -> str:
+    """Our own label as text, the value from the site as code: it is never trusted markup."""
+    label, _, value = change.partition(" ")
+    return f"{label} {_code(value)}" if value else label
+
+
+def _listed(items: "list[str]") -> "list[str]":
+    hidden = len(items) - _MAX_LISTED
+    return items if hidden <= 0 else [*items[:_MAX_LISTED], f"+{hidden} more"]
 
 
 def _column_label(ref: dict) -> str:
@@ -208,18 +256,17 @@ def _column_label(ref: dict) -> str:
 
 
 def _column_row(column: dict) -> str:
-    affects = [_column_label(ref) for ref in column["affects"][:_MAX_AFFECTED]]
-    hidden = len(column["affects"]) - len(affects)
-    if hidden > 0:
-        affects.append(f"+{hidden} more")
-    change = str(column["change"]).replace("|", "\\|")
-    return f"| {_column_label(column)} | {change} | {', '.join(affects) or 'nothing downstream'} |"
+    affects = ", ".join(_listed([_column_label(ref) for ref in column["affects"]]))
+    change = _change(column["change"])
+    return f"| {_column_label(column)} | {change} | {affects or 'nothing downstream'} |"
 
 
 def _modified_row(node: dict) -> str:
-    changes = list(node["changes"])
+    changes = _listed([_change(change) for change in node["changes"]])
     if node["columns_added"]:
-        changes.append("new columns " + ", ".join(_code(c) for c in node["columns_added"]))
+        changes.append(
+            "new columns " + ", ".join(_listed([_code(c) for c in node["columns_added"]]))
+        )
     detail = "; ".join(changes) or "columns"
     downstream = f" ({node['downstream']} direct dependents)" if node["downstream"] else ""
     return f"- {_code(node['id'])}: {detail}{downstream}"

@@ -69,7 +69,7 @@ function hops(start: ColumnRef, next: Links): ColumnRef[][] {
 /**
  * Everything `column` of `node` derives from and feeds into, as one card per model
  * holding only the columns on the trace. The first hop is always complete; later hops
- * are added nearest first until `maxNodes` models are drawn.
+ * are added nearest first until they would draw more than `maxNodes` models.
  */
 export function traceColumn(
   data: DbdocsData,
@@ -88,7 +88,8 @@ export function traceColumn(
   for (let depth = 0; depth < Math.max(upstream.length, downstream.length); depth++) {
     const reached = [...(upstream[depth] ?? []), ...(downstream[depth] ?? [])];
     for (const ref of reached) all.add(ref.node);
-    full ||= depth > 0 && new Set([...kept.keys(), ...reached.map((r) => r.node)]).size > maxNodes;
+    const undrawn = new Set(reached.map((ref) => ref.node).filter((id) => !kept.has(id)));
+    full ||= depth > 0 && undrawn.size > 0 && kept.size + undrawn.size > maxNodes;
     if (full) continue;
     for (const ref of reached) {
       if (!kept.has(ref.node)) kept.set(ref.node, new Set());

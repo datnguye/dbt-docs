@@ -294,3 +294,11 @@ def test_diff_error_is_clean(tmp_path):
     result = CliRunner().invoke(dbdocs, ["diff", str(tmp_path)])
     assert result.exit_code == 1
     assert "is it a generated site?" in result.output
+
+
+def test_diff_into_a_missing_directory_is_clean(tmp_path):
+    base = _write_site(tmp_path / "base", "model.s.a")
+    out = str(tmp_path / "missing" / "diff.md")
+    result = CliRunner().invoke(dbdocs, ["diff", base, base, "-o", out])
+    assert result.exit_code == 1
+    assert "Error" in result.output
