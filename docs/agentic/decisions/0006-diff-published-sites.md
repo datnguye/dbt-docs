@@ -13,7 +13,7 @@ To say what a pull request affects, dbdocs needs a before and an after. Rebuildi
 
 ## Consequences
 
-No dbt run and no warehouse for the base. A changed join or filter can't be pinned to a column, and the diff says only that the SQL changed.
+No dbt run and no warehouse for the base. A model missing from the catalog has only its documented columns, so a removed column can't be told there and the diff says it didn't check. A changed join or filter can't be pinned to a column, and the diff says only that the SQL changed.
 
 ## Revisit when
 

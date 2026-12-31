@@ -31,8 +31,9 @@ This file is the contract. It says what dbdocs does, in the words of [ontology.m
 
 - `manifest.json` is required. `catalog.json` and `run_results.json` are optional: without them the site has no warehouse types or statistics, and no test results.
 - The manifest decides which columns a node has, in its order. The catalog adds warehouse types and appends columns the manifest doesn't document. Names match whatever their casing.
-- **Info schema** (`info_schema: true` or `--info-schema`): dbt 2.0's parquet information schema becomes the base, and any JSON artifacts only fill what it leaves empty. Disabled resources are left out. A missing directory, an unsupported schema version or a missing DuckDB is an error, never a silent fall back to JSON.
+- **Info schema** (`info_schema: true` or `--info-schema`): dbt 2.0's parquet information schema becomes the base, and any JSON artifacts only fill what it leaves empty. Disabled resources are left out, and so are the unit tests of disabled models. A missing directory, an unsupported schema version or a missing DuckDB is an error, never a silent fall back to JSON.
 - With the info schema, a column's type is the catalog's, else the actual, the declared, then the inferred one.
+- The info schema keeps every run: test results come from the newest one that ran tests.
 
 ## Site
 
@@ -53,7 +54,7 @@ This file is the contract. It says what dbdocs does, in the words of [ontology.m
 ### Sidebar and search
 
 - Nodes are grouped in 3 **bands**: Catalog (models, sources, seeds, snapshots, analyses, operations) by database and schema, Semantic (metrics, semantic models, saved queries) and Other (unit tests, exposures). A band without nodes has no tab. Macros and disabled resources have no page.
-- Past 200 catalog nodes, schemas start closed. The open node's schema always opens.
+- Past 200 catalog nodes, schemas start closed. The open node's schema always opens, also after switching tabs or clearing the filter.
 - Search covers names, columns, descriptions, tags, relations, packages, macros and SQL, and says why each result matched. Past 2,000 nodes SQL is left out. `type:` and `label:` narrow it. ⌘K / Ctrl K opens the same search with shortcuts to the pages.
 
 ### Node page
@@ -80,7 +81,7 @@ This file is the contract. It says what dbdocs does, in the words of [ontology.m
 
 - Lineage is **value lineage**: the columns a column's value is computed from. A column used only in a join, a filter or a grouping is not upstream.
 - It comes from dbt when the info schema carries it, else from parsing the compiled SQL in the warehouse's dialect (`dialect` overrides it). A model that can't be parsed is skipped, logged and counted; the build goes on.
-- The **column trace** draws everything a column derives from and feeds, one card per model with only the traced columns. Hops are added nearest first while it stays within 60 models; the first hop is always whole, and the page says how many models it left out. A column re-centers the trace, a model name opens its page.
+- The **column trace** draws everything a column derives from and feeds, one card per model with only the traced columns. Hops are added nearest first while it stays within 60 models; the first hop is always whole, and the page says how many models it left out. A column re-centers the trace, a model name opens its page. The drawing follows the keyboard focus.
 
 ### Health Check
 
@@ -103,11 +104,14 @@ This file is the contract. It says what dbdocs does, in the words of [ontology.m
 
 - Compares two generated sites; `HEAD` defaults to the output directory. Lists added, removed and changed nodes, as Markdown or JSON.
 - A column is listed when it was removed, its type changed, or its calculation changed, with every downstream column it reaches.
-- Building into another database or schema is not a change.
+- An edited macro of the project itself is a change to every node that calls it directly. An upgraded package is not.
+- Building into another database or schema is not a change, nor is a comment or the layout of the SQL.
+- For a node the catalog lacks on either side only the calculation is compared, and the diff says how many models that is.
+- As Markdown it fits in one pull-request comment, and names and values taken from a site never act as markup.
 - A changed join, filter or grouping lists the model as `SQL` changed, without naming columns.
 
 ## GitHub Action
 
 - `uses: datnguye/dbt-docs@<ref>` needs the dbt artifacts already built in the job.
-- On a pull request it builds the site, compares it with the published alias, and writes the diff to the job summary and to one comment it keeps up to date. With nothing published yet, or no right to comment, it says so and passes.
+- On a pull request it builds the site, compares it with the published alias, and writes the diff to the job summary and to one comment it keeps up to date. With nothing published yet, or no right to comment, it says so and passes. When the published site can't be fetched it fails.
 - On any other event it publishes with `deploy --push`.
