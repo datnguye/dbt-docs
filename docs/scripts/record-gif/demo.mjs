@@ -12,9 +12,10 @@ const size = { width: 1280, height: 720 };
 const browser = await chromium.launch();
 const context = await browser.newContext({
   viewport: size,
-  colorScheme: "light",
+  colorScheme: "dark",
   recordVideo: { dir: videoDir, size },
 });
+await context.addInitScript(() => localStorage.setItem("dbdocs-theme", "dark"));
 const page = await context.newPage();
 page.setDefaultTimeout(8000);
 const recordingStarted = Date.now();
@@ -118,7 +119,6 @@ await pause(2300);
 
 await open("#/overview");
 await page.locator(".cards .card").first().waitFor();
-await click(page.locator("#theme-toggle"));
 await caption("pip install dbdocs  →  dbdocs generate");
 await pause(2800);
 
