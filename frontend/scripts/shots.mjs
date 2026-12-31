@@ -10,8 +10,8 @@ const OUT = path.join(ROOT, "temp/shots");
 const WIDTHS = [390, 1024, 1440];
 const THEMES = ["light", "dark"];
 const DEMOS = [
-  { name: "jaffle", config: "docs/dbdocs-demo.yml", port: 8791, node: "model.jaffle_shop.orders", column: "order_total" },
-  { name: "tuva", config: "docs/tuva-demo.yml", port: 8792, node: "model.the_tuva_project.core__medical_claim", column: "data_source" },
+  { name: "jaffle", config: "docs/site/dbdocs-demo.yml", port: 8791, node: "model.jaffle_shop.orders", column: "order_total" },
+  { name: "tuva", config: "docs/site/tuva-demo.yml", port: 8792, node: "model.the_tuva_project.core__medical_claim", column: "data_source" },
 ];
 
 const pagesOf = ({ node, column }) => ({

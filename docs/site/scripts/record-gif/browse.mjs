@@ -1,8 +1,8 @@
-// Browser half of docs/assets/img/dbt-2-info-schema.gif — run via record.sh.
+// Browser half of docs/site/assets/img/dbt-2-info-schema.gif — run via record.sh.
 // Usage: node browse.mjs <base-url> <video-dir>
 import { createRequire } from "node:module";
 
-const require = createRequire(new URL("../../../frontend/package.json", import.meta.url));
+const require = createRequire(new URL("../../../../frontend/package.json", import.meta.url));
 const { chromium } = require("@playwright/test");
 
 const [baseUrl, videoDir] = process.argv.slice(2);

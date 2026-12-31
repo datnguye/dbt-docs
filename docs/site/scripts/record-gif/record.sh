@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Record docs/assets/img/dbt-2-info-schema.gif: the terminal (dbt Fusion writes the
+# Record docs/site/assets/img/dbt-2-info-schema.gif: the terminal (dbt Fusion writes the
 # info schema, then `dbdocs generate` / `dbdocs serve` with `info_schema: true`)
 # followed by a browser walkthrough of the served site.
 #
@@ -11,9 +11,9 @@
 # free of anything personal — the default is a shared, user-agnostic location.
 set -euo pipefail
 
-REPO=$(cd "$(dirname "$0")/../../.." && pwd)
+REPO=$(cd "$(dirname "$0")/../../../.." && pwd)
 DEMO=${DEMO_DIR:-/Users/Shared/jaffle_shop}
-OUT=${OUT:-$REPO/docs/assets/img/dbt-2-info-schema.gif}
+OUT=${OUT:-$REPO/docs/site/assets/img/dbt-2-info-schema.gif}
 DBT=${DBT:-$(command -v dbt)}
 JAFFLE_SHOP_REF=5beb145
 PORT=8000
@@ -47,14 +47,14 @@ info_schema: true
 YAML
 (cd "$DEMO" && DBT_PROFILES_DIR="$DEMO" "$DBT" deps >/dev/null)
 
-(cd "$WORK" && vhs "$REPO/docs/scripts/record-gif/info-schema.tape")
+(cd "$WORK" && vhs "$REPO/docs/site/scripts/record-gif/info-schema.tape")
 
 (cd "$DEMO" && exec "$REPO/.venv/bin/dbdocs" serve -p "$PORT") >/dev/null 2>&1 &
 SERVER=$!
 trap 'kill "$SERVER" 2>/dev/null || true' EXIT
 until curl -sf "http://127.0.0.1:$PORT/" >/dev/null; do sleep 0.3; done
 
-node "$REPO/docs/scripts/record-gif/browse.mjs" "http://127.0.0.1:$PORT" "$WORK/video"
+node "$REPO/docs/site/scripts/record-gif/browse.mjs" "http://127.0.0.1:$PORT" "$WORK/video"
 BROWSER_VIDEO=$(ls -t "$WORK"/video/*.webm | head -1)
 
 ffmpeg -loglevel error -y -i "$WORK/terminal.mp4" -i "$BROWSER_VIDEO" -filter_complex \

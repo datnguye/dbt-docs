@@ -44,10 +44,10 @@ jobs:
         run: uv sync --group docs --extra info-schema
 
       - name: Build the versioned live demo from jaffle_shop fixtures
-        run: uv run dbdocs -c docs/dbdocs-demo.yml deploy --version ${{ inputs.version }} --alias latest
+        run: uv run dbdocs -c docs/site/dbdocs-demo.yml deploy --version ${{ inputs.version }} --alias latest
 
       - name: Build the versioned large-project demo from the Tuva info schema
-        run: uv run dbdocs -c docs/tuva-demo.yml deploy --version ${{ inputs.version }} --alias latest
+        run: uv run dbdocs -c docs/site/tuva-demo.yml deploy --version ${{ inputs.version }} --alias latest
 
       - name: Configure Git user
         run: |

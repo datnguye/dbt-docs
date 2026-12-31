@@ -16,7 +16,7 @@ from dbdocs.core.config import DbDocsConfig
 from dbdocs.site.builder import ReportBuilder
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEMO_CONFIG = REPO_ROOT / "docs" / "dbdocs-demo.yml"
+DEMO_CONFIG = REPO_ROOT / "docs" / "site" / "dbdocs-demo.yml"
 
 
 def _site_data(site: Path) -> dict:
@@ -73,14 +73,14 @@ def test_generate_is_idempotent(jaffle_project):
 
 
 def test_demo_config_generates_a_valid_site(tmp_path, monkeypatch):
-    """Headless verify the live-demo build: the real ``docs/dbdocs-demo.yml``
+    """Headless verify the live-demo build: the real ``docs/site/dbdocs-demo.yml``
     config + committed ``tests/fixtures/jaffle_shop`` artifacts must produce a
     valid site.
 
     The demo config's ``target_dir`` (``tests/fixtures/jaffle_shop``) and
-    ``output_dir`` (``docs/demo``) are relative, resolved against the cwd, so the
+    ``output_dir`` (``docs/site/demo``) are relative, resolved against the cwd, so the
     build runs from the repo root. The output is redirected to a throwaway dir so
-    the real (gitignored) ``docs/demo`` is never touched.
+    the real (gitignored) ``docs/site/demo`` is never touched.
     """
     cfg = DbDocsConfig.load(DEMO_CONFIG)
     cfg = dataclasses.replace(cfg, output_dir=str(tmp_path / "demo"))

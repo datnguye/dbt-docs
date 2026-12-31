@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Rebuild tests/fixtures/tuva: the dbt 2.0 info schema of The Tuva Project
 # (https://github.com/tuva-health/tuva, Apache-2.0) plus its standalone packages,
-# built for real on DuckDB. It feeds the large-project demo (docs/tuva-demo.yml).
+# built for real on DuckDB. It feeds the large-project demo (docs/site/tuva-demo.yml).
 #
 # Needs dbt Fusion on PATH (or DBT=/path/to/dbt), network access to Tuva's public
 # seed bucket, ~2 GB of disk and ~6 minutes. WORK=<dir> keeps the checkout.
 set -euo pipefail
 
-REPO=$(cd "$(dirname "$0")/../../.." && pwd)
+REPO=$(cd "$(dirname "$0")/../../../.." && pwd)
 DBT=${DBT:-$(command -v dbt)}
 WORK=${WORK:-$(mktemp -d)}
 TUVA_REF=871625a

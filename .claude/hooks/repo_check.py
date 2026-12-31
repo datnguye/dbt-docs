@@ -12,7 +12,7 @@ from hook_input import read_hook_input
 
 ROOT = Path(__file__).resolve().parents[2]
 PROPOSAL_NAME = re.compile(r"^(0000-template|\d{8}-[0-9a-f]{4}-[a-z0-9-]+)\.md$")
-SCANNED = ("dbdocs", "frontend/src", "docs/nav")
+SCANNED = ("dbdocs", "frontend/src", "docs/site/nav")
 SCANNED_TYPES = (".py", ".js", ".ts", ".tsx", ".html", ".css", ".md")
 SKIPPED = ("vendor", "graph", "node_modules")
 

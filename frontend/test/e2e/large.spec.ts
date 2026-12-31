@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { LARGE_PORT } from "../../playwright.config";
 
-// The same SPA against a 570-model dbt 2.0 project (docs/tuva-demo.yml).
+// The same SPA against a 570-model dbt 2.0 project (docs/site/tuva-demo.yml).
 test.use({ baseURL: `http://127.0.0.1:${LARGE_PORT}/latest/` });
 
 const HUB = "model.the_tuva_project.core__medical_claim";

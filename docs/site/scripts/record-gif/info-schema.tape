@@ -1,4 +1,4 @@
-# Terminal half of docs/assets/img/dbt-2-info-schema.gif — run via record.sh,
+# Terminal half of docs/site/assets/img/dbt-2-info-schema.gif — run via record.sh,
 # which exports DEMO (the jaffle-shop dbt project), REPO and DBT_DIR (dbt Fusion),
 # and cds into a work dir.
 Output terminal.mp4

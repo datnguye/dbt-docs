@@ -1,9 +1,9 @@
-// Browser walkthrough behind docs/assets/img/demo.gif — run via record-demo.sh.
+// Browser walkthrough behind docs/site/assets/img/demo.gif — run via record-demo.sh.
 // Usage: node demo.mjs <base-url> <video-dir>
 // Prints the seconds of page-load lead-in for record-demo.sh to trim.
 import { createRequire } from "node:module";
 
-const require = createRequire(new URL("../../../frontend/package.json", import.meta.url));
+const require = createRequire(new URL("../../../../frontend/package.json", import.meta.url));
 const { chromium } = require("@playwright/test");
 
 const [baseUrl, videoDir] = process.argv.slice(2);

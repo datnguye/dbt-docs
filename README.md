@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/datnguye/dbt-docs/main/docs/assets/logo.svg" alt="dbdocs logo" width="220" height="88">
+  <img src="https://raw.githubusercontent.com/datnguye/dbt-docs/main/docs/site/assets/logo.svg" alt="dbdocs logo" width="220" height="88">
 </p>
 
 <p align="center"><b>An alternative dbt docs site — catalog + ERD + column-level lineage + versioned deploys, all in one CLI.</b></p>
@@ -16,7 +16,7 @@
 Turn your dbt artifacts into a self-contained docs site: a browsable catalog, an entity-relationship diagram, an interactive lineage DAG, and **column-level lineage** traced from your compiled SQL — all in one `dbdocs generate`. Serve it with `dbdocs serve`, or deploy versioned builds anywhere a static host will take them.
 
 <p align="center">
-  <a href="https://dbdocs.datnguye.me/latest/demo/latest/"><img src="https://raw.githubusercontent.com/datnguye/dbt-docs/main/docs/assets/img/demo.gif" alt="dbdocs in 25 seconds: search for a column, follow its downstream impact, then browse the lineage DAG, ERD and Health Check" width="880"></a>
+  <a href="https://dbdocs.datnguye.me/latest/demo/latest/"><img src="https://raw.githubusercontent.com/datnguye/dbt-docs/main/docs/site/assets/img/demo.gif" alt="dbdocs in 25 seconds: search for a column, follow its downstream impact, then browse the lineage DAG, ERD and Health Check" width="880"></a>
 </p>
 
 <p align="center"><em>That's the real thing, not a mock-up — <a href="https://dbdocs.datnguye.me/latest/demo/latest/">go click around the live demo</a>, or <a href="https://dbdocs.datnguye.me/latest/demo-tuva/latest/">a 570-model dbt 2.0 project</a> if you like yours bigger.</em></p>
@@ -61,7 +61,7 @@ The site must be served over HTTP (not opened as a local file) because it fetche
 
 dbt 2.0 stops writing `catalog.json` and can write a typed parquet **information schema** instead — on dbt Fusion with `--static-analysis strict`, complete with column types and dbt's own column-level lineage. dbdocs builds from either; to read the info schema, `pip install "dbdocs[info-schema]"` and set `info_schema: true` in `dbdocs.yml`:
 
-![dbt Fusion writes the info schema, dbdocs builds and serves the site from it](https://raw.githubusercontent.com/datnguye/dbt-docs/main/docs/assets/img/dbt-2-info-schema.gif)
+![dbt Fusion writes the info schema, dbdocs builds and serves the site from it](https://raw.githubusercontent.com/datnguye/dbt-docs/main/docs/site/assets/img/dbt-2-info-schema.gif)
 
 The [dbt 2.0 & Info Schema](https://dbdocs.datnguye.me/latest/nav/guide/dbt-2-info-schema.html) guide walks through it.
 
