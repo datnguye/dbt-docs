@@ -20,6 +20,10 @@ MANIFEST_SCHEMA = "https://schemas.getdbt.com/dbt/manifest/v12.json"
 CATALOG_SCHEMA = "https://schemas.getdbt.com/dbt/catalog/v1.json"
 RUN_RESULTS_SCHEMA = "https://schemas.getdbt.com/dbt/run-results/v6.json"
 
+#: A singular test never declares a relationship, but dbterd's default algo matches
+#: tests by name and crashes on one that merely mentions "relationship".
+_SINGULAR_TEST_META = {"ignore_in_erd": 1}
+
 _NODE_TABLES = (
     ("dbt.models", "model"),
     ("dbt.seeds", "seed"),
@@ -127,6 +131,8 @@ def _physical(row: dict, kind: str) -> dict:
             column_name=row.get("column_name"),
             attached_node=row.get("node_unique_id"),
         )
+        if not row.get("test_name"):
+            record["meta"] = {**(record.get("meta") or {}), **_SINGULAR_TEST_META}
     return record
 
 
@@ -389,11 +395,13 @@ def build_manifest(reader: InfoSchemaReader, json_manifest: "dict | None" = None
     columns = _columns(reader)
     semantic_parts = _semantic_parts(reader)
     manifest: dict = {section: {} for section in _ALL_SECTIONS}
+    model_names = {row.get("name") for row in reader.table("dbt.models")}
 
     jobs = [
         (section, kind, builder, row)
         for table, section, kind, builder in _COLLECTIONS
         for row in reader.table(table)
+        if section != "unit_tests" or row.get("model") in model_names
     ]
     jobs += [
         ("nodes", kind, _physical, row)
@@ -544,15 +552,29 @@ def _run_result(row: dict, json_result: "dict | None") -> dict:
 
 
 def _latest_invocation(reader: InfoSchemaReader, rows: "list[dict]") -> "dict | None":
-    with_tests = {
-        r["invocation_id"] for r in rows if r["unique_id"].split(".")[0] in ("test", "unit_test")
+    """The newest invocation that ran tests.
+
+    Chosen among the result rows, because dbt can write a run's results without listing
+    the run in ``dbt_rt.invocations``; the listing only adds its version and timing.
+    """
+    listed = {i["invocation_id"]: i for i in reader.table("dbt_rt.invocations")}
+    started = {
+        r["invocation_id"]: r.get("created_at")
+        or listed.get(r["invocation_id"], {}).get("generated_at")
+        or datetime.min.replace(tzinfo=timezone.utc)
+        for r in rows
+        if r["unique_id"].split(".")[0] in ("test", "unit_test")
     }
-    candidates = [i for i in reader.table("dbt_rt.invocations") if i["invocation_id"] in with_tests]
-    if not candidates:
+    if not started:
         return None
-    return max(
-        candidates, key=lambda i: i.get("generated_at") or datetime.min.replace(tzinfo=timezone.utc)
-    )
+    latest = max(started, key=started.__getitem__)
+    invocation = listed.get(latest, {})
+    created_at = next(r.get("created_at") for r in rows if r["invocation_id"] == latest)
+    return {
+        **invocation,
+        "invocation_id": latest,
+        "generated_at": invocation.get("generated_at") or created_at,
+    }
 
 
 def build_run_results(
@@ -589,12 +611,20 @@ def column_lineage(reader: InfoSchemaReader) -> dict:
 
     Rows whose ``evolution`` is in ``_READ_ONLY_EVOLUTIONS`` (``scan``: a join, filter
     or grouping key that is read but does not feed the column's value) are dropped,
-    so the result means what the sqlglot lineage means. Refs are deduplicated and
+    so the result means what the sqlglot lineage means. Rows touching a resource the
+    reader doesn't list (a disabled model) are dropped too. Refs are deduplicated and
     sorted by ``(node, column)``.
     """
+    known = {
+        row["unique_id"]
+        for table in ("dbt.sources", *(name for name, _ in _NODE_TABLES))
+        for row in reader.table(table)
+    }
     refs: dict[str, set] = defaultdict(set)
     for row in reader.table("dbt.column_lineage"):
         if row.get("evolution") in _READ_ONLY_EVOLUTIONS:
+            continue
+        if not known.issuperset((row["child_node_unique_id"], row["parent_node_unique_id"])):
             continue
         key = f"{row['child_node_unique_id']}.{row['child_column_name']}"
         refs[key].add((row["parent_node_unique_id"], row["parent_column_name"]))

@@ -19,7 +19,7 @@ Turn your dbt artifacts into a self-contained docs site: a browsable catalog, an
   <a href="https://dbdocs.datnguye.me/latest/demo/latest/"><img src="https://raw.githubusercontent.com/datnguye/dbt-docs/main/docs/assets/img/demo.gif" alt="dbdocs in 25 seconds: search for a column, follow its downstream impact, then browse the lineage DAG, ERD and Health Check" width="880"></a>
 </p>
 
-<p align="center"><em>That's the real thing, not a mock-up — <a href="https://dbdocs.datnguye.me/latest/demo/latest/">go click around the live demo</a>.</em></p>
+<p align="center"><em>That's the real thing, not a mock-up — <a href="https://dbdocs.datnguye.me/latest/demo/latest/">go click around the live demo</a>, or <a href="https://dbdocs.datnguye.me/latest/demo-tuva/latest/">a 570-model dbt 2.0 project</a> if you like yours bigger.</em></p>
 
 ## Why dbdocs?
 

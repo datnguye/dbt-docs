@@ -56,9 +56,10 @@ tasks:
       - uv run pytest --cov=dbdocs --cov-report=term-missing --cov-fail-under=100
 
   demo:docs:
-    desc: 'Build the demo and serve the mkdocs site with it embedded (open http://127.0.0.1:8000/demo/latest/).'
+    desc: 'Build both demos and serve the mkdocs site with them embedded (open http://127.0.0.1:8000/demo/latest/ or /demo-tuva/latest/).'
     cmds:
       - uv run dbdocs -c docs/dbdocs-demo.yml deploy --version 1.0 --alias latest
+      - uv run dbdocs -c docs/tuva-demo.yml deploy --version 1.0 --alias latest
       - uv run mkdocs serve
 
   git-hooks:

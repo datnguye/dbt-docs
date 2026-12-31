@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDagHash } from "@/components/GraphApp";
+import { buildDagHash, focusedFit } from "@/components/GraphApp";
 
 describe("buildDagHash", () => {
   it("returns #/dag when all params are empty", () => {
@@ -68,5 +68,15 @@ describe("buildDagHash", () => {
 
   it("layer defaults to catalog when omitted from call", () => {
     expect(buildDagHash(null, new Set(), "")).toBe("#/dag");
+  });
+});
+
+describe("focusedFit", () => {
+  it("fits a small neighborhood whole", () => {
+    expect(focusedFit("model.s.a", 10).nodes).toBeUndefined();
+  });
+
+  it("centers on the focus at a readable zoom when the neighborhood is large", () => {
+    expect(focusedFit("model.s.a", 60)).toMatchObject({ nodes: [{ id: "model.s.a" }], minZoom: 0.6 });
   });
 });

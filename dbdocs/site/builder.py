@@ -75,8 +75,12 @@ class ReportBuilder:
     def __init__(self, config: DbDocsConfig) -> None:
         self.config = config
 
-    def build_data(self) -> dict:
-        """Build the full data dict injected into / dumped alongside the SPA."""
+    def build_data(self, column_lineage: "dict | None" = None) -> dict:
+        """Build the full data dict injected into / dumped alongside the SPA.
+
+        ``column_lineage`` supplies an already-computed map (an artifact source that
+        carries its own), skipping the CPU-heavy SQL parse.
+        """
         target_path = self.config.target_path
         manifest, catalog = load_artifacts(target_path)
         adapter = adapter_type(target_path)
@@ -89,8 +93,11 @@ class ReportBuilder:
         erd_data = build_erd_data(erd)
 
         dialect = self.config.dialect or adapter
-        cl_extractor = ColumnLineageExtractor(manifest, catalog, dialect=dialect)
-        column_lineage = cl_extractor.extract()
+        skipped = 0
+        if column_lineage is None:
+            cl_extractor = ColumnLineageExtractor(manifest, catalog, dialect=dialect)
+            column_lineage = cl_extractor.extract()
+            skipped = cl_extractor.skipped
 
         data: dict = {
             "metadata": {
@@ -104,7 +111,7 @@ class ReportBuilder:
             "nodes": nodes,
             "lineage": graph,
             "columnLineage": column_lineage,
-            "columnLineageMeta": {"skipped": cl_extractor.skipped},
+            "columnLineageMeta": {"skipped": skipped},
             "erd": erd_data,
             "tree": {"byDatabase": tree},
             "readme": self._read_readme(),

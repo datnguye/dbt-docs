@@ -441,6 +441,20 @@ details.node-section:last-of-type { border-bottom: none; }
 .up-chip { display: inline-block; font-size: 12px; padding: 1px 7px; margin: 1px 3px 1px 0; border-radius: 6px; background: var(--bg-soft); border: 1px solid var(--border); word-break: break-word; overflow-wrap: anywhere; }
 .up-chip .up-model { color: var(--text-soft); font-family: monospace; }
 .up-chip a { font-family: monospace; font-weight: 600; }
+.up-chips { min-width: 150px; }
+#node-sec-columns td:first-child { min-width: 150px; }
+#node-sec-columns td:first-child code,
+#node-sec-columns td:nth-child(2) { overflow-wrap: anywhere; }
+#node-sec-columns td:nth-child(2) { min-width: 80px; }
+#node-sec-columns td:nth-child(5) { min-width: 180px; }
+@media (max-width: 1200px) {
+  #node-sec-columns > .node-section-body { overflow-x: auto; }
+}
+.show-more {
+  margin: 4px 0; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer;
+  color: var(--accent); background: transparent; border: 1px solid var(--border); border-radius: 6px;
+}
+.show-more:hover { background: var(--accent-soft); }
 
 
 /* Node Details definition list */
@@ -462,7 +476,7 @@ details.node-section:last-of-type { border-bottom: none; }
 .dep-chip:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
 
 /* Graph host (React Flow bundle mounts here) */
-.graph-host { width: 100%; }
+.graph-host { width: 100%; min-height: 72vh; }
 /* Fullscreen: the host fills the screen; its inner .dbd-graph grows to match. */
 .graph-host:fullscreen,
 .erd-section-host:fullscreen { background: var(--bg); padding: 0; }
@@ -565,6 +579,7 @@ details.health-section > summary:hover .health-section-title { text-decoration: 
 .health-section-title { font-size: 20px; }
 /* Per-rule blocks within a dimension */
 .health-rule { margin: 14px 0; }
+.health-rule td { overflow-wrap: anywhere; }
 .health-rule-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .health-rule-name { font-size: 14px; font-weight: 600; }
 .health-rule-docs { font-size: 12px; }

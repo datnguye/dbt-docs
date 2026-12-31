@@ -34,9 +34,16 @@
 .dbd-erd-bar {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--border, #e3e6ea);
   background: var(--bg-elev, #fff);
+}
+.dbd-erd-note {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--text-soft, #5a6473);
 }
 .dbd-lock-btn {
   padding: 4px 12px;

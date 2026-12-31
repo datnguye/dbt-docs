@@ -9,6 +9,7 @@
 Turn your dbt artifacts into a docs site: a browsable catalog, an entity-relationship diagram, an interactive lineage DAG, and **column-level lineage** traced from your compiled SQL — all in one `dbdocs generate`. No database, no build step. Serve it with `dbdocs serve`, or deploy versioned builds anywhere a static host will take them.
 
 [:rocket: Try the live demo](/latest/demo/latest/){ .md-button .md-button--primary target="_blank" }
+[:elephant: Large dbt 2.0 demo](/latest/demo-tuva/latest/){ .md-button target="_blank" }
 [Quickstart](./nav/guide/quickstart.md){ .md-button }
 
 <a href="/latest/demo/latest/" target="_blank">
@@ -22,6 +23,11 @@ to the part you care about: the [lineage DAG](/latest/demo/latest/#/dag){ target
 a [model page](/latest/demo/latest/#/node/model.jaffle_shop.orders){ target="_blank" } with
 column-level lineage, the [ERD](/latest/demo/latest/#/erd){ target="_blank" }, or the
 [Health Check](/latest/demo/latest/#/health){ target="_blank" }.
+
+Fifteen models is a polite size for a demo, so there's also
+[The Tuva Project](/latest/demo-tuva/latest/){ target="_blank" }: 570+ healthcare
+models built with dbt Fusion and read entirely from the
+[dbt 2.0 info schema](./nav/guide/dbt-2-info-schema.md), column lineage included.
 
 ---
 

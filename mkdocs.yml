@@ -11,12 +11,14 @@ copyright: Copyright &copy; 2024-2026 Dat Nguyen
 
 exclude_docs: |
   dbdocs-demo.yml
+  tuva-demo.yml
   scripts/
 
 nav:
   - dbdocs:
     - index.md
     - ⭐ Live Demo ⭐ ↗️: '/latest/demo/latest/" target="_blank'
+    - 🐘 Large dbt 2.0 Demo ↗️: '/latest/demo-tuva/latest/" target="_blank'
     - User Guide:
       - Quickstart: nav/guide/quickstart.md
       - How It Works: nav/guide/how-it-works.md

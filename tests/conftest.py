@@ -375,6 +375,7 @@ def fake_catalog():
 
 
 JAFFLE_V2_ARTIFACTS = FIXTURES_DIR / "jaffle_shop_v2"
+TUVA_ARTIFACTS = FIXTURES_DIR / "tuva"
 
 
 @pytest.fixture
@@ -397,6 +398,14 @@ def v2_parquet_only(tmp_path):
 def info_schema_config(v2_target, tmp_path):
     return DbDocsConfig(
         target_dir=str(v2_target), output_dir=str(tmp_path / "site"), info_schema=True
+    )
+
+
+@pytest.fixture
+def tuva_config(tmp_path):
+    """The large dbt 2.0 project: 570+ models, parquet info schema only."""
+    return DbDocsConfig(
+        target_dir=str(TUVA_ARTIFACTS), output_dir=str(tmp_path / "site"), info_schema=True
     )
 
 

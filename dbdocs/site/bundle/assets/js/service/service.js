@@ -302,6 +302,7 @@ export function repoUrl(href, kind) {
   var base = (DATA.metadata.repo_url || "").replace(/\/$/, "");
   if (!/^https:\/\/github\.com\//.test(base)) return null;
   var path = href.replace(/^\.?\//, ""); // drop leading ./ or /
+  if (path.indexOf("dbt_packages/") === 0) return null;
   return base + "/" + kind + "/HEAD/" + path;
 }
 
