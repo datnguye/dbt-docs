@@ -62,8 +62,8 @@ def _read(reader: "Callable[..., Any]", target_path: str, artifact: str) -> Any:
     """One parsed artifact, or an :class:`ArtifactError` naming the file."""
     try:
         return reader(path=target_path, version=artifact_version(target_path, artifact))
-    except (OSError, ValueError, AttributeError, ArtifactParserError) as exc:
-        reason = (str(exc).splitlines() or [type(exc).__name__])[0]
+    except (OSError, ValueError, TypeError, AttributeError, ArtifactParserError) as exc:
+        reason = " ".join(str(exc).split("\n")[:3]) or type(exc).__name__
         path = Path(target_path) / f"{artifact}.json"
         raise ArtifactError(f"Could not read {path} as a dbt artifact: {reason}") from exc
 

@@ -36,7 +36,7 @@ _REDIRECT = '<!DOCTYPE html><meta http-equiv="refresh" content="0; url={alias}/"
 
 def _validate_segment(value: str, kind: str) -> None:
     """Raise :class:`DeployError` if *value* is not a safe single path segment."""
-    if not _SAFE_SEGMENT.match(value) or value in {".", ".."}:
+    if not isinstance(value, str) or not _SAFE_SEGMENT.match(value) or value in {".", ".."}:
         raise DeployError(
             f"Invalid {kind} {value!r}: must match ^[A-Za-z0-9._-]+$ and not be '.' or '..'."
         )
@@ -56,16 +56,18 @@ def _read_versions(output_root: Path) -> list:
 def _upsert_version(versions: list, version: str, title: str, alias: "str | None") -> list:
     """Merge ``version`` into the list, moving ``alias`` to it and off others.
 
-    A version deployed again keeps the aliases it had.
+    A version deployed again keeps the aliases it had. A version's own name stops being
+    an alias, so refreshing aliases never overwrites a version.
     """
-    aliases = {a for v in versions if v.get("version") == version for a in v.get("aliases", [])}
+    kept = next((v.get("aliases") or [] for v in versions if v.get("version") == version), [])
     versions = [v for v in versions if v.get("version") != version]
-    if alias:
-        for entry in versions:
-            entry["aliases"] = [a for a in entry.get("aliases", []) if a != alias]
-    if alias:
-        aliases.add(alias)
-    versions.append({"version": version, "title": title, "aliases": sorted(aliases)})
+    names = {version, *(v.get("version") for v in versions)}
+    if alias in names:
+        raise DeployError(f"{alias!r} is already a version, so it can't be an alias.")
+    for entry in versions:
+        entry["aliases"] = [a for a in entry.get("aliases") or [] if a != alias and a not in names]
+    aliases = [a for a in kept if a != alias and a not in names] + ([alias] if alias else [])
+    versions.append({"version": version, "title": title, "aliases": aliases})
     versions.sort(key=lambda v: v["version"], reverse=True)
     return versions
 
