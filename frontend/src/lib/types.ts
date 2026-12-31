@@ -36,6 +36,11 @@ export interface LineageEdge {
   target: string;
 }
 
+export interface ColumnRef {
+  node: string;
+  column: string;
+}
+
 export interface ErdColumnRecord {
   name: string;
   data_type: string;
@@ -72,10 +77,12 @@ export interface DbdocsData {
     parents: Record<string, string[]>;
     children: Record<string, string[]>;
   };
+  /** `"<node id>.<column>"` → the upstream columns it derives from. */
+  columnLineage?: Record<string, ColumnRef[]>;
   erd: { nodes: ErdNodeRecord[]; edges: ErdEdge[] };
 }
 
-export type GraphMode = "dag" | "erd" | "erd-node";
+export type GraphMode = "dag" | "erd" | "erd-node" | "column";
 
 export type DagLayer = "catalog" | "semantic" | "other" | "all";
 

@@ -442,6 +442,8 @@ details.node-section:last-of-type { border-bottom: none; }
 .up-chip .up-model { color: var(--text-soft); font-family: monospace; }
 .up-chip a { font-family: monospace; font-weight: 600; }
 .up-chips { min-width: 150px; }
+.trace-link { margin-left: 6px; color: var(--text-soft); vertical-align: middle; }
+.trace-link:hover, .trace-link:focus-visible { color: var(--accent); }
 #node-sec-columns td:first-child { min-width: 150px; }
 #node-sec-columns td:first-child code,
 #node-sec-columns td:nth-child(2) { overflow-wrap: anywhere; }
@@ -483,7 +485,8 @@ details.node-section:last-of-type { border-bottom: none; }
 .graph-host:fullscreen .dbd-graph,
 .erd-section-host:fullscreen .dbd-graph { height: 100vh; border: none; border-radius: 0; }
 
-.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.page-head h1 { min-width: 0; overflow-wrap: anywhere; }
 .page-head h2 { border-bottom: none; padding-bottom: 0; }
 .page-head-actions { display: flex; align-items: center; gap: 8px; }
 .fs-btn {

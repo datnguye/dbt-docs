@@ -508,6 +508,14 @@ const dagKeep = useMemo(() => {
 - `dbdocs/site/bundle/assets/js/ui/overlays.js` — the "Entity-relationship diagram" quick action (`action: "erd"`) — the `#/erd` producer
 - `dbdocs/site/builder.py` / `dbdocs/extract/erd.py` — `erd_algo` (metadata)
 
+**Column lineage — bounded trace.** `#/column/<id>?col=<name>` mounts mode `column`
+(`ColumnLineageApp`): one card per model holding only the traced columns, one edge per column
+pair. `traceColumn` (`frontend/src/lib/columnLineage.ts`) adds whole hops, nearest first, while
+the drawing stays within `MAX_COLUMN_LINEAGE_NODES`; the first hop is always complete and the
+number of models left out is shown. It reads `columnLineage` from the payload as is, and compares
+column names lower-cased because upstream refs carry the warehouse's casing. `ColumnCardNode`
+pans the canvas to a link that gets keyboard focus.
+
 ## Pluggable graph layout (dagre / radial registry)
 
 ### Theory

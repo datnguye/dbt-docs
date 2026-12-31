@@ -26,7 +26,7 @@ Turn your dbt artifacts into a self-contained docs site: a browsable catalog, an
 dbt's built-in docs stop short of telling you *which upstream column fed this downstream column*, *what breaks if you change it*, or *which tables relate to each other*. dbdocs fills those gaps — no documentation framework or separate ERD tool to install.
 
 - **ERD + column-level lineage** — table relationships ([dbterd](https://github.com/datnguye/dbterd)) and column lineage from compiled SQL ([sqlglot](https://github.com/tobymao/sqlglot)).
-- **Column impact analysis** — downstream dependents for any column.
+- **Column impact analysis** — trace any column end to end on an interactive graph: everything it derives from, everything it feeds.
 - **Column impact on pull requests** — a [GitHub Action](https://dbdocs.datnguye.me/latest/nav/guide/github-action.html) publishes your docs and comments what each PR affects downstream; `dbdocs diff` does the same locally.
 - **Deep-link URLs** for every node, column, and DAG view.
 - **Any sqlglot dialect**, auto-detected from your manifest.
