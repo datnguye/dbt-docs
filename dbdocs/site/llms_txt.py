@@ -17,8 +17,8 @@ NODE_FIELDS = (
 _TEMPLATE = """\
 # {title}
 
-> {summary}Documentation of a dbt project as static JSON files: models, columns, tests, \
-lineage and health. Built {generated_at}.
+> Documentation of a dbt project as static JSON files: models, columns, tests, \
+lineage and health. Built {generated_at}.{summary}
 
 ### How to answer a question
 
@@ -56,6 +56,6 @@ def render(metadata: dict) -> str:
     description = " ".join((metadata.get("site_description") or "").split())
     return _TEMPLATE.format(
         title=metadata["project_name"],
-        summary=f"{description} " if description else "",
+        summary=f" {description}" if description else "",
         generated_at=metadata["generated_at"],
     )

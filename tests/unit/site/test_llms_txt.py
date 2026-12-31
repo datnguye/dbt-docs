@@ -37,7 +37,7 @@ def test_every_field_it_names_exists_in_a_node_file(site):
 def test_title_and_summary_come_from_the_project(site):
     lines = (site / "llms.txt").read_text(encoding="utf-8").splitlines()
     assert lines[0] == "# jaffle_shop"
-    assert lines[2].startswith("> Coffee. ")
+    assert lines[2].startswith("> ") and lines[2].endswith(" Coffee.")
 
 
 def test_a_multiline_description_stays_in_the_summary():
@@ -45,4 +45,4 @@ def test_a_multiline_description_stays_in_the_summary():
         {"project_name": "p", "site_description": "One.\n\n## Two", "generated_at": "now"}
     ).splitlines()
     assert lines[0] == "# p"
-    assert lines[2].startswith("> One. ## Two ")
+    assert lines[2].endswith("Built now. One. ## Two")
