@@ -44,8 +44,8 @@ These keys control the generate/deploy pipeline rather than display.
 | `info_schema_dir` | `<target_dir>/info_schema/v1` | Where the parquet files live. Same as `--info-schema-dir`. |
 
 !!! warning "Relative paths cannot escape the project directory"
-    Relative `target_dir` and `output_dir` values that use `..` to climb above
-    the working directory raise a `DbDocsConfigError`. Absolute paths (e.g.
+    Relative `target_dir`, `output_dir` and `info_schema_dir` values that use `..`
+    to climb above the working directory raise a `DbDocsConfigError`. Absolute paths (e.g.
     `/tmp/site`) are always accepted.
 
 !!! note "`version` is not a config key"

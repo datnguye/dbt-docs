@@ -1,7 +1,10 @@
+---
+type: decision
+status: "Proposed | Accepted | Superseded by NNNN"
+date: YYYY-MM-DD
+tags: [decision]
+---
 # NNNN. Title in the imperative
-
-- Status: Proposed | Accepted | Superseded by NNNN
-- Date: YYYY-MM-DD
 
 ## Context
 

@@ -118,6 +118,20 @@
   color: var(--text, #1c2024);
   font-size: 13px;
 }
+.dbd-toolbar select {
+  appearance: none;
+  padding-right: 26px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-soft, #5b636c) 50%),
+    linear-gradient(135deg, var(--text-soft, #5b636c) 50%, transparent 50%);
+  background-position: right 13px center, right 9px center;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  cursor: pointer;
+}
+.dbd-toolbar select:hover {
+  border-color: var(--accent, #2f6feb);
+}
 
 /* Layer segmented control (Catalog | Semantic | Other | All) */
 .dbd-layer-seg {

@@ -843,6 +843,9 @@ test.describe("theme", () => {
     const before = await html.getAttribute("data-theme");
     await page.locator("#theme-toggle").click();
     await expect(html).not.toHaveAttribute("data-theme", before ?? "");
+    const chosen = await html.getAttribute("data-theme");
+    await page.reload();
+    await expect(html).toHaveAttribute("data-theme", chosen ?? "");
   });
 });
 
@@ -880,4 +883,47 @@ test("the About page opens the agent guide and the API", async ({ page, request 
     expect(href).toMatch(/\.(txt|json)$/);
     expect((await request.get(new URL(href!, page.url()).href)).ok()).toBe(true);
   }
+});
+
+for (const route of ["dag", "overview"]) {
+  test(`the schema filter on #/${route} leaves room for its arrow`, async ({ page }) => {
+    await page.goto(`index.html#/${route}`);
+    const select = page.getByLabel("Filter by schema");
+    await expect(select).toHaveCSS("appearance", "none");
+    await expect(select).toHaveCSS("padding-right", "26px");
+  });
+}
+
+test("⌘K or Ctrl K opens the search with shortcuts to the pages", async ({ page }) => {
+  await page.goto("index.html");
+  await expect(page.locator("#sidebar .nav-schema").first()).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await palette.getByText("Entity-relationship diagram").click();
+  await expect(page.locator("#erd-heading")).toBeInViewport();
+});
+
+test("a closed section stays closed on that node only", async ({ page }) => {
+  await page.goto("index.html#/node/model.jaffle_shop.orders");
+  await page.locator("#node-sec-columns > summary .node-section-title").click();
+  await expect(page.locator("#node-sec-columns")).not.toHaveAttribute("open");
+  await page.goto("index.html#/node/model.jaffle_shop.customers");
+  await expect(page.locator("#node-sec-columns")).toHaveAttribute("open", "");
+  await page.goto("index.html#/node/model.jaffle_shop.orders");
+  await expect(page.locator("h1")).toContainText("orders");
+  await expect(page.locator("#node-sec-columns")).not.toHaveAttribute("open");
+});
+
+test("a deployed site switches between its versions", async ({ page }) => {
+  const versions = [
+    { version: "2.0", title: "Two", aliases: ["latest"] },
+    { version: "1.0", title: "One", aliases: [] },
+  ];
+  await page.route("**/versions.json", (route) => route.fulfill({ json: versions }));
+  await page.route("**/1.0/index.html", (route) => route.fulfill({ body: "version one" }));
+  await page.goto("index.html");
+  const switcher = page.locator("#version-switcher");
+  await expect(switcher).toHaveValue("2.0");
+  await switcher.selectOption({ label: "One" });
+  await expect(page).toHaveURL(/\/1\.0\/index\.html$/);
 });

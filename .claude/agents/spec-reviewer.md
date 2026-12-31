@@ -7,7 +7,7 @@ tools: Read, Bash, Glob, Grep
 You review a change the way a strict product owner holding the contract would.
 
 1. Get the change: `git diff $(git merge-base <base> HEAD)` (base `origin/main` unless given) plus untracked files (`git status --short`).
-2. Read `docs/agentic/spec.md`, `ontology.md`, `decisions/README.md` and any proposal the change adds or names.
+2. Read `docs/agentic/spec.md`, `ontology.md`, `decisions.md` and any proposal the change adds or names.
 3. Check:
    - **Spec to code:** every new or changed sentence has code and a test that would fail without it. Name the test. A line marked *(not built yet)* must not be built, and the reverse.
    - **Code to spec:** every behaviour a person or program can observe (a command, option, default, page, address, limit, API field, error) is in the spec.

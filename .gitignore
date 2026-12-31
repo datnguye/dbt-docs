@@ -177,3 +177,8 @@ logs/
 
 # Review ledger and screenshots of the agentic workflow
 /temp
+
+# Obsidian: share the vault settings, not one person's window layout
+docs/agentic/.obsidian/*
+!docs/agentic/.obsidian/app.json
+!docs/agentic/.obsidian/templates.json

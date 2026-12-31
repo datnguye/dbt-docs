@@ -1,7 +1,12 @@
+---
+type: decision
+status: Accepted
+date: 2026-12-31
+tags: [decision]
+---
 # 0003. Keep the shell free of a build step, and commit the graph bundle
 
-- Status: Accepted
-- Date: 2026-12-31 (recorded; the decision is older)
+> Recorded after the fact; the decision is older.
 
 ## Context
 

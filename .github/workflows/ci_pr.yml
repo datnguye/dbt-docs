@@ -15,24 +15,11 @@ on:
       - "action.yml"
       - ".claude/hooks/**"
       - "docs/agentic/**"
+      - "docs/site/nav/**"
 
 permissions: read-all
 
 jobs:
-  spec-guard:
-    if: startsWith(github.event.pull_request.title, 'feat') || startsWith(github.event.pull_request.title, 'fix')
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Product code moves with its contract and its tests
-        env:
-          BASE: origin/${{ github.base_ref }}
-          TESTS_ONLY: ${{ startsWith(github.event.pull_request.title, 'fix') && '--tests-only' || '' }}
-        run: python3 .claude/hooks/spec_guard.py --base "$BASE" $TESTS_ONLY
-
   build-and-test:
     runs-on: ${{ matrix.os }}
     strategy:

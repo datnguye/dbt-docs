@@ -1,27 +1,38 @@
 #!/usr/bin/env python3
 """One conventional line per commit: a PreToolUse hook (``--hook``) or a git commit-msg hook."""
 
+import itertools
 import re
 import shlex
 import sys
 from pathlib import Path
 
-from hook_input import read_hook_input
+from hook_input import tool_field
 
 SUBJECT = re.compile(
-    r"^(feat|fix|docs|test|chore|refactor|perf|build|ci)(\([a-z0-9-]+\))?!?: [a-z0-9`#]"
+    r"^(feat|fix|docs|test|chore|refactor|perf|build|ci)(\([a-z0-9-]+\))?!?: "
+    r"(?:[a-z0-9`#]|[A-Z]{2})"
 )
 MAX_SUBJECT = 72
-HEREDOC = re.compile(r"^\$\(cat <<'?(\w+)'?\n(.*?)\n\1\n?\)$", re.DOTALL)
-MESSAGE_FLAG = re.compile(r"^(-[a-z]*m|--message)$")
-SEPARATORS = ("&&", "||", ";", "|")
+GIT_WRITTEN = ("Merge ", 'Revert "', "fixup! ", "squash! ")
+SCISSORS = re.compile(r"^# -+ >8 -+\n.*", re.DOTALL | re.MULTILINE)
+MESSAGE_HEREDOC = re.compile(r"\"\$\(cat <<-?['\"]?(\w+)['\"]?\n(.*?)\n\s*\1\s*\)\"", re.DOTALL)
+HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?([^\n]*)\n.*?^\s*\1$", re.DOTALL | re.MULTILINE)
+ASSIGNMENT = re.compile(r"^\w+=")
+MESSAGE_FLAG = re.compile(r"^(?:-[a-ln-z]*m|--message=?)(.*)$", re.DOTALL)
+VARIABLE = re.compile(r"\$[\w({]")
+OPERATORS = ";|&()\n"
+GIT_OPTIONS_WITH_VALUE = ("-C", "-c")
 
 
 def message_problems(message: str) -> "list[str]":
-    lines = [line for line in message.strip().splitlines() if not line.startswith("#")]
+    text = SCISSORS.sub("", message).strip()
+    lines = [line for line in text.splitlines() if not line.startswith("#")]
     if not lines:
         return ["The commit message is empty."]
     subject, found = lines[0], []
+    if subject.startswith(GIT_WRITTEN):
+        return []
     if not SUBJECT.match(subject):
         found.append(f"`{subject}`: use `<type>(<scope>): <lower-case summary>`.")
     if len(subject) > MAX_SUBJECT:
@@ -31,33 +42,63 @@ def message_problems(message: str) -> "list[str]":
     return found
 
 
-def commit_message(command: str) -> "str | None":
-    """The ``-m`` message of a ``git commit`` command; ``None`` when there isn't one."""
+def _simple_commands(command: str) -> "list[list[str]]":
+    """The words of each command in a shell line; heredoc bodies are data, not commands."""
+    command = MESSAGE_HEREDOC.sub(lambda match: shlex.quote(match[2]), command)
+    command = HEREDOC.sub(r"\2", command)
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=OPERATORS)
+    lexer.whitespace, lexer.whitespace_split, lexer.commenters = " \t\r", True, ""
+    commands = [[]]
+    for word in lexer:
+        if word.strip(OPERATORS):
+            commands[-1].append(word)
+        else:
+            commands.append([])
+    return commands
+
+
+def _commit_arguments(words: "list[str]") -> "list[str]":
+    """What follows ``git [options] commit``; empty for any other command."""
+    rest = iter(itertools.dropwhile(ASSIGNMENT.match, words))
+    if next(rest, None) != "git":
+        return []
+    for word in rest:
+        if word in GIT_OPTIONS_WITH_VALUE:
+            next(rest, None)
+        elif not word.startswith("-"):
+            return list(rest) if word == "commit" else []
+    return []
+
+
+def commit_messages(command: str) -> "list[str]":
+    """The message of every ``git commit -m`` in a shell command.
+
+    One that holds a shell variable can't be judged here: the commit-msg hook sees it.
+    """
     try:
-        words = shlex.split(command)
+        commands = _simple_commands(command)
     except ValueError:
-        return None
-    pairs = range(len(words) - 1)
-    start = next((i for i in pairs if words[i : i + 2] == ["git", "commit"]), None)
-    if start is None:
-        return None
-    args = words[start + 2 :]
-    end = next((i for i, word in enumerate(args) if word in SEPARATORS), len(args))
-    args = args[:end]
-    parts = [args[i + 1] for i in range(len(args) - 1) if MESSAGE_FLAG.match(args[i])]
-    unwrapped = [HEREDOC.sub(r"\2", part.strip()) for part in parts]
-    return "\n\n".join(unwrapped) or None
+        return []
+    messages = []
+    for words in commands:
+        arguments = _commit_arguments(words)
+        parts = [
+            flag[1] or "".join(arguments[i + 1 : i + 2])
+            for i, word in enumerate(arguments)
+            if (flag := MESSAGE_FLAG.match(word))
+        ]
+        messages.append("\n\n".join(part for part in parts if part))
+    return [message for message in messages if message and not VARIABLE.search(message)]
 
 
 def main(argv: "list[str]", stdin: str) -> int:
     """0 when fine; 2 blocks the tool call, 1 rejects the commit-msg file."""
     hook = "--hook" in argv
     if hook:
-        command = read_hook_input(stdin).get("tool_input", {}).get("command", "")
-        message = commit_message(command)
+        messages = commit_messages(tool_field(stdin, "command"))
     else:
-        message = Path(argv[0]).read_text(encoding="utf-8")
-    found = [] if message is None else message_problems(message)
+        messages = [Path(argv[0]).read_text(encoding="utf-8")]
+    found = [problem for message in messages for problem in message_problems(message)]
     for problem in found:
         print(problem, file=sys.stderr)
     if not found:

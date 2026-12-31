@@ -54,10 +54,10 @@ async function shoot(browser, demo, theme, width) {
 }
 
 await mkdir(OUT, { recursive: true });
+const browser = await chromium.launch();
 const servers = DEMOS.map(({ config, port }) =>
   spawn("uv", ["run", "dbdocs", "-c", config, "serve", "-p", String(port)], { cwd: ROOT, stdio: "ignore" }),
 );
-const browser = await chromium.launch();
 try {
   await new Promise((resolve) => setTimeout(resolve, 2500));
   const found = [];

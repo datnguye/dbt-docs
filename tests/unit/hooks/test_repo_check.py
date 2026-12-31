@@ -14,14 +14,27 @@ ONTOLOGY = """# Words
 """
 
 
+NOTE = "---\ntype: note\n---\n"
+
+
+def _note(repo, name, body=""):
+    path = repo / "docs/agentic" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(NOTE + body, encoding="utf-8")
+
+
 @pytest.fixture
 def repo(tmp_path):
-    for folder in ("docs/agentic/proposals", "docs/agentic/decisions", "dbdocs/site/bundle"):
-        (tmp_path / folder).mkdir(parents=True)
-    (tmp_path / "docs/agentic/ontology.md").write_text(ONTOLOGY, encoding="utf-8")
-    (tmp_path / "docs/agentic/proposals/20261231-0a1b-llms-txt.md").touch()
-    (tmp_path / "docs/agentic/decisions/0001-spec-first.md").touch()
-    (tmp_path / "docs/agentic/decisions/README.md").write_text("0001-spec-first.md")
+    _note(tmp_path, "index.md", "[code](practices/code.md#naming)")
+    _note(tmp_path, "practices/code.md", "[home](../index.md), [web](https://e.com/a.md)")
+    _note(tmp_path, "ontology.md", ONTOLOGY)
+    _note(tmp_path, "proposals/20261231-0a1b-llms-txt.md")
+    _note(tmp_path, "templates/decision.md", "[a](missing.md)")
+    _note(tmp_path, "decisions/0001-spec-first.md")
+    _note(tmp_path, "decisions.md", "[0001](decisions/0001-spec-first.md)")
+    _note(tmp_path, "patterns.md")
+    _note(tmp_path, "knowledge.md")
+    (tmp_path / "dbdocs/site/bundle").mkdir(parents=True)
     (tmp_path / "dbdocs/ok.py").write_text("NEW_WORD = 1", encoding="utf-8")
     return tmp_path
 
@@ -35,13 +48,15 @@ def test_main_is_silent_on_a_clean_repo(repo):
 
 
 def test_bad_names_unlisted_decisions_and_retired_terms_are_reported(repo):
-    (repo / "docs/agentic/proposals/my-idea.md").touch()
-    (repo / "docs/agentic/decisions/0002-next.md").touch()
+    _note(repo, "proposals/my-idea.md")
+    _note(repo, "decisions/0002-next.md")
     (repo / "dbdocs/a.py").write_text("x\n# the Old Word", encoding="utf-8")
+    (repo / "README.md").write_text("an old word", encoding="utf-8")
     found = "\n".join(repo_check.problems(repo))
     assert "my-idea.md" in found
-    assert "0002-next.md is not listed" in found
+    assert "decisions/0002-next.md is not listed in decisions.md" in found
     assert "dbdocs/a.py:2: retired term `Old Word`" in found
+    assert "README.md:1: retired term `old word`" in found
 
 
 def test_generated_bundles_and_missing_tables_are_skipped(repo):
@@ -54,6 +69,21 @@ def test_generated_bundles_and_missing_tables_are_skipped(repo):
     assert repo_check.term_problems(repo) == []
 
 
+@pytest.mark.parametrize("folder", ["patterns", "knowledge", "practices"])
+def test_every_folder_note_is_listed_in_its_index(repo, folder):
+    _note(repo, f"{folder}/lost.md")
+    assert f"{folder}/lost.md is not listed" in repo_check.problems(repo)[0]
+
+
+def test_notes_need_properties_and_working_links(repo):
+    _note(repo, "patterns.md", "[gone](patterns/gone.md)")
+    (repo / "docs/agentic/spec.md").write_text("# Spec", encoding="utf-8")
+    assert repo_check.problems(repo) == [
+        "docs/agentic/patterns.md: broken link patterns/gone.md",
+        "docs/agentic/spec.md: starts without a `type` property",
+    ]
+
+
 @pytest.mark.parametrize(
     ("argv", "edited", "code"),
     [
@@ -64,7 +94,7 @@ def test_generated_bundles_and_missing_tables_are_skipped(repo):
     ],
 )
 def test_main(repo, argv, edited, code, capsys):
-    (repo / "docs/agentic/proposals/my-idea.md").touch()
+    _note(repo, "proposals/my-idea.md")
     tool_input = {"file_path": str(repo / edited)} if edited else {}
     assert repo_check.main(argv, json.dumps({"tool_input": tool_input}), repo) == code
     assert bool(capsys.readouterr().err) == bool(code)

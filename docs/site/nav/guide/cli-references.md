@@ -50,7 +50,8 @@ the flag is off.
 
 Outputs the SPA shell `index.html`, the external `dbdocs-data.json.gz` payload it
 fetches (plus a plain `dbdocs-data.json` debug dump), and a static
-[`api/v1/`](./rest-api.md) JSON tree into the output directory. The site is
+[`api/v1/`](./rest-api.md) JSON tree into the output directory,
+with an `llms.txt` that tells AI agents how to read it. The site is
 served, not opened off the filesystem — see [How It Works](./how-it-works.md).
 
 ## `dbdocs serve`

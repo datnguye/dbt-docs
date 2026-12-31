@@ -5,7 +5,7 @@ description: Implement an accepted proposal, or a fix whose behaviour the spec a
 
 # Deliver
 
-1. **Load the contract:** the proposal, the spec sections it changes, and the parts of `docs/agentic/practices/patterns.md` for the code it touches. If the spec doesn't describe the behaviour, stop and run `spec-change`.
+1. **Load the contract:** the proposal, the spec sections it changes, and the parts of `docs/agentic/patterns.md` for the code it touches. If the spec doesn't describe the behaviour, stop and run `spec-change`.
 2. **Tests first.** One test per new spec sentence: pytest for Python, vitest for graph logic, Playwright for what a person sees. Run them and watch them fail for the right reason.
 3. **Implement** the smallest change that passes, following `docs/agentic/practices/code.md` (and `ui.md` for the site). After a change under `frontend/src/`, `task frontend:build` and commit the bundle.
 4. **Prove the tests bite:** break the code on purpose, see red, restore.

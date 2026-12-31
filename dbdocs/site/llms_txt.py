@@ -20,7 +20,7 @@ _TEMPLATE = """\
 > Documentation of a dbt project as static JSON files: models, columns, tests, \
 lineage and health. Built {generated_at}.{summary}
 
-### How to answer a question
+**How to answer a question**
 
 1. Find the node in `api/v1/index.json` by `name` or `description`.
 2. Open its `node_url` (relative to `api/v1/`). That one file answers most questions:
@@ -30,14 +30,16 @@ lineage and health. Built {generated_at}.{summary}
    - `column_referenced_by`: which columns are computed from each of its columns
    - `compiled_code`: the SQL that builds it
 
-To see everything a column change breaks, follow `column_referenced_by` from node to node.
+To see which columns are computed from a column, follow `column_referenced_by` from node to node.
 
-### Good to know
+**Good to know**
 
 - Compare column names ignoring case: warehouses and dbt spell them differently.
 - Column lineage covers values only. A column used just in a join, a filter or a grouping \
 is not listed, so check `compiled_code` of the `referenced_by` nodes before calling a \
-column unused.
+column unused or safe to change.
+- A model whose SQL could not be parsed has no column lineage. `skipped` in \
+`api/v1/column-lineage.json` counts them.
 - The whole-project files can be megabytes. Prefer node files.
 - To show a person a node, link to `index.html#/node/<id>`.
 

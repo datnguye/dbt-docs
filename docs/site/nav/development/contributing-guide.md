@@ -41,7 +41,7 @@ What dbdocs does is written in
 A change starts there, so we can disagree about one sentence instead of 400 lines:
 
 1. **Say what should change.** For anything new, copy the
-   [proposal template](https://github.com/datnguye/dbt-docs/blob/main/docs/agentic/proposals/0000-template.md)
+   [proposal template](https://github.com/datnguye/dbt-docs/blob/main/docs/agentic/templates/proposal.md)
    and edit the spec. A small feature needs a small proposal.
 2. **Write the test and watch it fail.** A test that has never been red hasn't proved much.
 3. **Write the code**, then run the checks below.
@@ -122,5 +122,5 @@ personal enable/disable overrides belong in the gitignored
 
 For how the codebase is laid out, see
 [`CLAUDE.md`](https://github.com/datnguye/dbt-docs/blob/main/CLAUDE.md) and
-[`docs/agentic/practices/patterns.md`](https://github.com/datnguye/dbt-docs/blob/main/docs/agentic/practices/patterns.md)
+[`docs/agentic/patterns.md`](https://github.com/datnguye/dbt-docs/blob/main/docs/agentic/patterns.md)
 in the repo.

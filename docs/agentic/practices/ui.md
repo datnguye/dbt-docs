@@ -1,3 +1,7 @@
+---
+type: practice
+tags: [practice]
+---
 # UI practices
 
 What a change to the site must get right. `ui-reviewer` walks every item in order and cites its number. Tags name the WCAG 2.2 criterion an item enforces.

@@ -1,6 +1,10 @@
+---
+type: proposal
+status: "Draft | Accepted | Shipped | Withdrawn"
+tags: [proposal]
+---
 # YYYYMMDD-xxxx. Proposal title
 
-- Status: Draft | Accepted | Shipped | Withdrawn
 - Spec sections touched:
 
 ## Problem

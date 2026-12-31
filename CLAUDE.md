@@ -28,14 +28,16 @@ mkdocs-material, no mike.
 ## Spec-driven, test-first
 
 What dbdocs does is written down before it is built. The contract lives in
-`docs/agentic/` (kept out of the published docs):
+`docs/agentic/`, an Obsidian vault kept out of the published docs. Start at `index.md`:
 
 | File | Holds |
 |---|---|
 | `spec.md` | What dbdocs does today, in sentences a change is reviewed against |
 | `ontology.md` | The words: people read the Term, code uses the Identifier; retired terms are refused |
 | `decisions/` | Why it is built this way; contradicting one needs a new record |
-| `practices/` | `code.md` and `ui.md`, the checklists reviews walk; `patterns.md`, the pattern catalogue |
+| `patterns/` | How the code is shaped, one note per load-bearing pattern; `patterns.md` is the index |
+| `knowledge/` | What we learned about dbt, dbterd and the site; `knowledge.md` is the index |
+| `practices/` | `code.md` and `ui.md`, the checklists reviews walk, and `review-guide.md` behind them |
 | `proposals/` | Changes on their way in, named `<YYYYMMDD>-<4 hex>-<slug>.md` |
 
 1. **Specify:** `/spec <change>` writes the proposal and the spec change. Get a yes, unless
@@ -76,7 +78,7 @@ dbt-docs/
 ├── pyproject.toml                # uv + hatchling, ruff, 100% coverage gate
 ├── Taskfile.yml                  # task runner (wraps the uv commands)
 ├── docs/
-│   ├── agentic/                  # the contract: spec, ontology, decisions, practices
+│   ├── agentic/                  # the vault: spec, ontology, decisions, patterns, knowledge
 │   └── site/                     # the project's own docs site: pages, demo configs, scripts
 └── .claude/                      # agents, skills, commands, hooks
 ```
@@ -170,7 +172,7 @@ block (e.g. `algo`) controlling ERD relationship detection.
   `except Exception`.
 - No backward-compat shims unless explicitly asked.
 - **Do not add new inline comments.** Let names and structure carry intent;
-  put any rationale in `docs/agentic/practices/patterns.md` (or a module/function
+  put any rationale in a note under `docs/agentic/patterns/` (or a module/function
   docstring for an API contract), never in scattered `#` / `//` lines inside a
   function body. This applies to new and edited code alike — when you touch a
   block, do not leave behind explanatory inline comments. Applies to Python, the
@@ -196,13 +198,15 @@ block (e.g. `algo`) controlling ERD relationship detection.
 ## Design patterns
 
 The load-bearing patterns of this codebase are catalogued — with file:line
-evidence — in the imported config below. Extend the established pattern instead
+evidence — one note per pattern in
+`docs/agentic/patterns/`. The index below holds each rule; open the note before you
+change code it covers. Extend the established pattern instead
 of inventing a parallel one.
 
-@docs/agentic/practices/patterns.md
+@docs/agentic/patterns.md
 
 - When you add or remove a load-bearing pattern, update
-  `docs/agentic/practices/patterns.md` in the same change (new entry + TOC), with a
+  `docs/agentic/patterns/` and its index in the same change (a note + its line), with a
   concrete file:line citation.
 - Line numbers there can drift; the cited symbol is authoritative — grep it.
 
@@ -212,7 +216,7 @@ of inventing a parallel one.
 - `release-manager` agent (`memory: local`) — cuts PyPI releases.
 - Skills: `dbterd-api` (consuming dbt artifacts/ERDs), `spa-site` (the data-dict
   + generated-SPA contract), `release` (the release procedure), `dbdocs-code-review`
-  (the four-dimension review: consistency, Python pluggability, design-pattern
+  (the six-dimension review: consistency, Python pluggability, design-pattern
   alignment, 3-tier bundle JS — via `/dbdocs-code-review`), and the workflow behind the
   commands above: `spec-change`, `deliver`, `verify`.
 - Commands of the workflow: `/spec`, `/build`, `/verify`, `/review`, `/ship`, and `/drive`
@@ -234,8 +238,10 @@ Because project memory lands in git:
 - Never write secrets, tokens, or customer data into agent memory.
 - Never write things only true for your local setup (paths to personal dbt
   projects, ports you picked).
-- Do write things that remain true across sessions: dbterd/sqlglot quirks,
-  architectural decisions, recurring pitfalls.
+- Things that remain true across sessions (dbterd/sqlglot quirks, architectural
+  decisions, recurring pitfalls) go in the vault, as a note under
+  `docs/agentic/knowledge/` listed in `knowledge.md`. Memory points there and keeps no
+  copy.
 
 Agents curate their own `MEMORY.md` index — do not hand-edit it.
 
@@ -251,4 +257,6 @@ Prefer context7 over guessing from training data when library behavior matters.
 - Anything touching the data-dict shape or the SPA: read the `spa-site` skill
   first.
 - dbterd integration: read the `dbterd-api` skill first.
+- Learned something about dbt, dbterd or the site: correct or add its note in
+  `docs/agentic/knowledge/`.
 - Release cuts: `release-manager` agent / `/release`.

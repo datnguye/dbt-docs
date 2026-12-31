@@ -34,6 +34,18 @@ def test_every_field_it_names_exists_in_a_node_file(site):
     assert all(f"`{field}`" in guide and field in node for field in llms_txt.NODE_FIELDS)
 
 
+def test_it_has_no_headings_before_the_file_lists(site):
+    lines = (site / "llms.txt").read_text(encoding="utf-8").splitlines()
+    assert [line for line in lines if line.startswith("#")] == ["# jaffle_shop", "## API"]
+
+
+def test_it_says_what_column_lineage_leaves_out(site):
+    guide = (site / "llms.txt").read_text(encoding="utf-8")
+    skipped = json.loads((site / "api/v1/column-lineage.json").read_text("utf-8"))["skipped"]
+    assert skipped == 0
+    assert "`skipped` in `api/v1/column-lineage.json`" in guide
+
+
 def test_title_and_summary_come_from_the_project(site):
     lines = (site / "llms.txt").read_text(encoding="utf-8").splitlines()
     assert lines[0] == "# jaffle_shop"

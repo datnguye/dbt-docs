@@ -28,13 +28,13 @@ def run_git(*args: str) -> str:
     return result.stdout if result.returncode == 0 else ""
 
 
-def changed_files(base: "str | None", git: "Callable[..., str]") -> "set[str]":
-    """Every path changed in the working tree, plus those changed since ``base``."""
-    status = git("status", "--porcelain", "--untracked-files=all").splitlines()
-    files = {line[3:].split(" -> ")[-1] for line in status}
-    if base:
-        fork = git("merge-base", base, "HEAD").split()
-        files.update(git("diff", "--name-only", *fork).splitlines())
+def changed_files(fork: str, git: "Callable[..., str]") -> "set[str]":
+    """Every path changed in the working tree, plus those changed since ``fork``."""
+    status = git("status", "--porcelain", "-z", "--no-renames", "--untracked-files=all")
+    files = {entry[3:] for entry in status.split("\0") if entry}
+    if fork:
+        diff = git("diff", "--name-only", "-z", "--no-renames", fork)
+        files.update(path for path in diff.split("\0") if path)
     return files
 
 
@@ -59,7 +59,11 @@ def main(argv: "list[str]", stdin: str, git: "Callable[..., str]" = run_git) -> 
     if hook and read_hook_input(stdin).get("stop_hook_active"):
         return 0
     base = argv[argv.index("--base") + 1] if "--base" in argv else None
-    found = problems(changed_files(base, git), "--tests-only" in argv)
+    fork = git("merge-base", base, "HEAD").strip() if base else ""
+    if base and not fork and not hook:
+        print(f"Can't find where this branch left {base}: fetch it first.", file=sys.stderr)
+        return 1
+    found = problems(changed_files(fork, git), "--tests-only" in argv)
     for problem in found:
         print(problem, file=sys.stderr)
     if not found:

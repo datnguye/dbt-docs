@@ -21,7 +21,7 @@ mkdocs-material, mike, or Jinja2 templating — those are gone.
   (`generate`, `serve`, `deploy`).
 - `dbdocs/extract/` — derive doc data from artifacts: `nodes` (models/sources/
   seeds/snapshots → display records + nav tree), `erd` (structured ERD
-  `{nodes, edges}` via dbterd's built-in `json` target ≥ 1.28.0 — not Mermaid
+  `{nodes, edges}` via dbterd's built-in `json` target ≥ 1.28.0 — not diagram
   text; the SPA renders it with React Flow), `graph` (the node-level DAG),
   `column_lineage` + `_sqlglot_lineage` (column-level lineage via sqlglot), and
   the `health/` sub-package (the always-built Health Check section from
@@ -40,6 +40,8 @@ mkdocs-material, mike, or Jinja2 templating — those are gone.
 
 ## Non-responsibilities
 
+- Do NOT keep knowledge in your memory: what holds across sessions goes in a note under
+  `docs/agentic/knowledge/`, listed in `docs/agentic/knowledge.md`.
 - Do NOT reimplement dbterd parsing — consume its API (see the `dbterd-api`
   skill).
 - Do NOT change the data-dict shape or the SPA presentation without reading the
