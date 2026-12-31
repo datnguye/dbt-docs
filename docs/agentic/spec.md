@@ -22,13 +22,13 @@ This file is the contract. It says what dbdocs does, in the words of [ontology.m
 | `dbdocs diff BASE [HEAD]` | Compares two generated sites (see **Diff**) |
 
 - `-c, --config` names the configuration file; without it, `dbdocs.yml` in the working directory is used when present.
-- An error dbdocs foresees is one readable line and a non-zero exit, never a traceback.
+- An error dbdocs foresees is one readable line and a non-zero exit, never a traceback. A build that fails this way leaves the previous site alone.
 
 ## Configuration
 
 - Every key of `dbdocs.yml` is optional. An unknown key or malformed YAML is an error that names it. `dbdocs.yml.example` lists every key with its default.
 - A command-line option wins over the file.
-- Relative `target_dir`, `output_dir` and `info_schema_dir` may not leave the working directory: that is an error. Absolute paths are accepted.
+- Relative `target_dir`, `output_dir` and `info_schema_dir` may not leave the working directory: that is an error. Absolute paths are accepted, and so is any path given to `--output-dir`.
 - `readme`, `logo`, `favicon` and `run_results` are forgiving: a missing file means the site goes without it, and a path that leaves the working directory is treated as not set.
 
 ## Artifacts
@@ -99,7 +99,7 @@ This file is the contract. It says what dbdocs does, in the words of [ontology.m
 
 ## Versions
 
-- `deploy --version` writes `<output_dir>/<label>/` and updates `versions.json`; the site then shows a version switcher. `--alias` copies it to a name that moves, such as `latest`. `--delete` removes a version and its aliases. `--title` is the label people see.
+- `deploy --version` writes `<output_dir>/<label>/` and updates `versions.json`; the site then shows a version switcher. `--alias` copies it to a name that moves, such as `latest`. A version deployed again keeps its aliases. `--delete` removes a version and its aliases. `--title` is the label people see.
 - A label has letters, digits, dots, dashes and underscores only.
 - The root redirects to the default alias, unless it already has an `index.html`.
 - `--push` does the same in the root of the `gh-pages` branch and pushes it. It keeps the versions already there, never forces, and leaves the caller's branch, uncommitted work and output directory alone.
