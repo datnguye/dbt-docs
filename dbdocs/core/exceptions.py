@@ -22,3 +22,7 @@ class LineageError(DbDocsError):
 
 class DeployError(DbDocsError):
     """Raised when a versioned deploy step (e.g. the git push) fails."""
+
+
+class DiffError(DbDocsError):
+    """Raised when a site handed to ``dbdocs diff`` can't be read."""

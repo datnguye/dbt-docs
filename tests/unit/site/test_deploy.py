@@ -1,5 +1,4 @@
 import json
-import subprocess
 from pathlib import Path
 from shutil import rmtree
 
@@ -71,24 +70,6 @@ def test_read_versions_ignores_non_list(tmp_path):
     assert deploy_mod._read_versions(Path(tmp_path)) == []
 
 
-def test_push_runs_git(patched_builder, tmp_path, monkeypatch):
-    calls = []
-    monkeypatch.setattr(deploy_mod.subprocess, "run", lambda cmd, check: calls.append(cmd))
-    cfg = DbDocsConfig(output_dir=str(tmp_path / "site"))
-    deploy_mod.deploy(cfg, version="1.0", push=True)
-    assert any(cmd[:2] == ["git", "push"] for cmd in calls)
-
-
-def test_push_failure_raises_deploy_error(patched_builder, tmp_path, monkeypatch):
-    def _fail(cmd, check):
-        raise subprocess.CalledProcessError(1, cmd)
-
-    monkeypatch.setattr(deploy_mod.subprocess, "run", _fail)
-    cfg = DbDocsConfig(output_dir=str(tmp_path / "site"))
-    with pytest.raises(DeployError, match="failed"):
-        deploy_mod.deploy(cfg, version="1.0", push=True)
-
-
 def test_delete_removes_version_dir_and_index(patched_builder, tmp_path):
     cfg = DbDocsConfig(output_dir=str(tmp_path / "site"))
     deploy_mod.deploy(cfg, version="1.0", alias="latest")
@@ -105,15 +86,6 @@ def test_delete_unknown_version_raises(patched_builder, tmp_path):
     deploy_mod.deploy(cfg, version="1.0")
     with pytest.raises(DeployError, match="not deployed"):
         deploy_mod.delete(cfg, version="9.9")
-
-
-def test_delete_with_push(patched_builder, tmp_path, monkeypatch):
-    calls = []
-    monkeypatch.setattr(deploy_mod.subprocess, "run", lambda cmd, check: calls.append(cmd))
-    cfg = DbDocsConfig(output_dir=str(tmp_path / "site"))
-    deploy_mod.deploy(cfg, version="1.0")
-    deploy_mod.delete(cfg, version="1.0", push=True)
-    assert any(cmd[:2] == ["git", "push"] for cmd in calls)
 
 
 def test_delete_when_dirs_already_gone(patched_builder, tmp_path):
@@ -217,3 +189,19 @@ def test_delete_rejects_malicious_alias_in_versions_json(patched_builder, tmp_pa
 
     # The would-be target must NOT have been removed.
     assert evil_target.exists()
+
+
+def test_root_redirects_to_the_default_alias(patched_builder, tmp_path):
+    cfg = DbDocsConfig(output_dir=str(tmp_path / "site"))
+    deploy_mod.deploy(cfg, version="1.0", alias="beta")
+    assert not (tmp_path / "site" / "index.html").exists()
+    deploy_mod.deploy(cfg, version="1.0", alias="latest")
+    assert "url=latest/" in (tmp_path / "site" / "index.html").read_text()
+
+
+def test_root_page_is_never_overwritten(patched_builder, tmp_path):
+    cfg = DbDocsConfig(output_dir=str(tmp_path / "site"))
+    (tmp_path / "site").mkdir()
+    (tmp_path / "site" / "index.html").write_text("mine", encoding="utf-8")
+    deploy_mod.deploy(cfg, version="1.0", alias="latest")
+    assert (tmp_path / "site" / "index.html").read_text() == "mine"

@@ -43,6 +43,40 @@ def _to_dialect(adapter_type: "str | None") -> "str | None":
     return _DIALECT_ALIASES.get(adapter_type, adapter_type)
 
 
+def column_expressions(
+    compiled: str, columns: "list[str]", schema: dict, dialect: "str | None"
+) -> dict:
+    """``{column: (expression, ...)}`` — every step of how ``compiled`` derives each column.
+
+    The chain runs from the final SELECT back through the CTEs, so an edit anywhere on a
+    column's path changes its value. Source tables count by bare name: the same model
+    built into another database or schema (a CI target) yields the same chain. Fail-soft:
+    unparseable SQL or columns are left out.
+    """
+    out: dict = {}
+    try:
+        scope = prepare_scope(compiled, schema=schema, dialect=_to_dialect(dialect))
+    except _MODEL_ERRORS:
+        return out
+    for column in columns:
+        try:
+            root = lineage(column, compiled, dialect=_to_dialect(dialect), scope=scope)
+        except _MODEL_ERRORS:
+            continue
+        out[column] = tuple(_step_sql(step.expression) for step in root.walk())
+    return out
+
+
+def _step_sql(expression: exp.Expression) -> str:
+    if isinstance(expression, exp.Table):
+        return expression.name
+    bare = expression.copy()
+    for table in bare.find_all(exp.Table):
+        table.set("db", None)
+        table.set("catalog", None)
+    return bare.sql(comments=False)
+
+
 def _map_table(table: exp.Table, relation_to_node: dict) -> "str | None":
     """Map a sqlglot ``Table`` to a dbt unique_id via the relation index."""
     candidates = [

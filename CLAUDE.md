@@ -117,12 +117,13 @@ gate), `pypi-publish.yml` (trusted-publisher PyPI release on tag push),
 
 ### CLI lifecycle
 
-`dbdocs` has three commands: `generate` (read artifacts → build the data dict →
+`dbdocs` has four commands: `generate` (read artifacts → build the data dict →
 emit `site/index.html` + the external `site/dbdocs-data.json.gz` the SPA fetches,
 plus a `dbdocs-data.json` debug dump) → `serve` (stdlib `http.server` over the
 output dir; required since the data loads over HTTP; no live-reload — re-run
 generate) → `deploy` (versioned build into `site/<version>/` + `versions.json`,
-no mike). Site config lives in an optional `dbdocs.yml` (see `dbdocs.yml.example`):
+no mike) and `diff` (compare two generated sites, column impact included; the root
+`action.yml` wraps `deploy --push` and `diff` for CI). Site config lives in an optional `dbdocs.yml` (see `dbdocs.yml.example`):
 `target_dir` (artifacts in), `output_dir` (site out), optional `dialect` override
 for column-lineage parsing, optional `logo`/`favicon` overrides, and a `dbterd`
 block (e.g. `algo`) controlling ERD relationship detection.

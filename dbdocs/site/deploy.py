@@ -9,13 +9,13 @@ Versioning is a plain directory layout that any static host (GitHub Pages, S3,
       <alias>/  -> copy of the version a moving alias points at (e.g. latest)
 
 ``deploy`` generates into ``site/<version>/``, updates ``versions.json``, and
-copies the build to each alias dir. ``--push`` (opt-in, outward-facing) commits
-the output dir onto a ``gh-pages`` branch and pushes it.
+copies the build to each alias dir. ``--push`` (opt-in, outward-facing) does the same
+inside a checkout of the ``gh-pages`` branch and pushes it, so already-published
+versions stay and the local output dir isn't touched.
 """
 
 import json
 import re
-import subprocess
 from pathlib import Path
 from shutil import copytree, rmtree
 
@@ -23,11 +23,15 @@ from dbdocs.core.config import DbDocsConfig
 from dbdocs.core.exceptions import DeployError
 from dbdocs.core.log import logger
 from dbdocs.site.builder import ReportBuilder
+from dbdocs.site.gh_pages import BRANCH, gh_pages_checkout
 
 VERSIONS_FILE = "versions.json"
 
 #: Allows only alphanumerics, dots, underscores, and hyphens — a safe single path segment.
 _SAFE_SEGMENT = re.compile(r"^[A-Za-z0-9._-]+$")
+
+#: The site root's own page: visitors land on the default alias.
+_REDIRECT = '<!DOCTYPE html><meta http-equiv="refresh" content="0; url={alias}/">\n'
 
 
 def _validate_segment(value: str, kind: str) -> None:
@@ -71,6 +75,9 @@ def deploy(
 ) -> str:
     """Generate ``version`` into the output root and update the version index.
 
+    With ``push`` the output root is the ``gh-pages`` branch instead of the local
+    output dir. Returns where the version landed.
+
     ``builder`` renders the version; the CLI passes ``sources.factory.builder_for``'s
     pick so an opt-in artifact source applies, keeping ``site/`` free of ``sources/``.
     It defaults to a plain ``ReportBuilder``.
@@ -78,14 +85,30 @@ def deploy(
     _validate_segment(version, "version")
     if alias is not None:
         _validate_segment(alias, "alias")
-    output_root = Path(config.output_path)
+    builder = builder or ReportBuilder(config)
+    title = title or version
+    if push:
+        with gh_pages_checkout(f"deploy docs version {version}") as root:
+            _write_version(root, builder, version, title, alias, config.default_version)
+        return f"{BRANCH}:{version}"
+    root = Path(config.output_path)
+    return str(_write_version(root, builder, version, title, alias, config.default_version))
+
+
+def _write_version(
+    output_root: Path,
+    builder: ReportBuilder,
+    version: str,
+    title: str,
+    alias: "str | None",
+    default_version: str,
+) -> Path:
     version_dir = output_root / version
     if version_dir.exists():
         rmtree(version_dir)
+    builder.generate(output_dir=str(version_dir), versioned=True)
 
-    (builder or ReportBuilder(config)).generate(output_dir=str(version_dir), versioned=True)
-
-    versions = _upsert_version(_read_versions(output_root), version, title or version, alias)
+    versions = _upsert_version(_read_versions(output_root), version, title, alias)
     (output_root / VERSIONS_FILE).write_text(json.dumps(versions, indent=2), encoding="utf-8")
 
     if alias:
@@ -94,11 +117,12 @@ def deploy(
             rmtree(alias_dir)
         copytree(src=version_dir, dst=alias_dir)
         logger.info("Aliased %s → %s", alias, version)
+        root_index = output_root / "index.html"
+        if alias == default_version and not root_index.exists():
+            root_index.write_text(_REDIRECT.format(alias=alias), encoding="utf-8")
 
     logger.info("Deployed version %s into %s", version, version_dir)
-    if push:
-        _push_gh_pages(output_root, version)
-    return str(version_dir)
+    return version_dir
 
 
 def delete(config: DbDocsConfig, version: str, push: bool = False) -> None:
@@ -107,7 +131,14 @@ def delete(config: DbDocsConfig, version: str, push: bool = False) -> None:
     Raises :class:`DeployError` if the version isn't deployed.
     """
     _validate_segment(version, "version")
-    output_root = Path(config.output_path)
+    if push:
+        with gh_pages_checkout(f"delete docs version {version}") as root:
+            _remove_version(root, version)
+    else:
+        _remove_version(Path(config.output_path), version)
+
+
+def _remove_version(output_root: Path, version: str) -> None:
     versions = _read_versions(output_root)
     entry = next((v for v in versions if v.get("version") == version), None)
     if entry is None:
@@ -126,21 +157,3 @@ def delete(config: DbDocsConfig, version: str, push: bool = False) -> None:
     (output_root / VERSIONS_FILE).write_text(json.dumps(remaining, indent=2), encoding="utf-8")
 
     logger.info("Deleted version %s", version)
-    if push:
-        _push_gh_pages(output_root, version)
-
-
-def _push_gh_pages(output_root: Path, version: str) -> None:
-    """Publish ``output_root`` to the ``gh-pages`` branch (opt-in)."""
-    commands = [
-        ["git", "checkout", "-B", "gh-pages"],
-        ["git", "add", "--force", str(output_root)],
-        ["git", "commit", "-m", f"deploy docs version {version}"],
-        ["git", "push", "--force", "origin", "gh-pages"],
-    ]
-    for cmd in commands:
-        try:
-            subprocess.run(cmd, check=True)
-        except (subprocess.CalledProcessError, OSError) as exc:
-            raise DeployError(f"`{' '.join(cmd)}` failed: {exc}") from exc
-    logger.info("Pushed gh-pages.")

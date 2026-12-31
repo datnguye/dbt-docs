@@ -1,5 +1,6 @@
 import functools
 import importlib.metadata
+import json
 import socketserver
 from http.server import SimpleHTTPRequestHandler
 
@@ -9,6 +10,7 @@ from dbdocs.core.config import DbDocsConfig
 from dbdocs.core.exceptions import DbDocsError
 from dbdocs.core.log import logger
 from dbdocs.site import deploy as deploy_module
+from dbdocs.site import diff as diff_module
 from dbdocs.sources.factory import builder_for
 
 __version__ = importlib.metadata.version("dbdocs")
@@ -128,3 +130,42 @@ def deploy(config: DbDocsConfig, version, alias, title, delete, push, info_schem
     except DbDocsError as exc:
         raise click.ClickException(str(exc)) from exc
     click.echo(f"Deployed version {version} into {out}")
+
+
+@dbdocs.command(name="diff")
+@click.argument("base")
+@click.argument("head", required=False)
+@click.option(
+    "--format",
+    "output_format",
+    type=click.Choice(["markdown", "json"]),
+    default="markdown",
+    show_default=True,
+    help="Markdown reads well as a pull-request comment.",
+)
+@click.option(
+    "-o",
+    "--output",
+    type=click.File("w", encoding="utf-8"),
+    default="-",
+    help="Write to this file instead of stdout.",
+)
+@click.pass_obj
+def diff(config: DbDocsConfig, base, head, output_format, output):
+    """Show what changed between two generated sites, and which columns it affects.
+
+    BASE and HEAD are site directories (or their dbdocs-data.json.gz). HEAD defaults
+    to the configured output directory.
+    """
+    try:
+        result = diff_module.compare(
+            diff_module.load_site(base), diff_module.load_site(head or config.output_path)
+        )
+    except DbDocsError as exc:
+        raise click.ClickException(str(exc)) from exc
+    rendered = (
+        diff_module.to_markdown(result)
+        if output_format == "markdown"
+        else json.dumps(result, indent=2) + "\n"
+    )
+    output.write(rendered)

@@ -1,0 +1,60 @@
+name: dbdocs
+description: Publish your dbt docs, ERD and column lineage to GitHub Pages, and comment the column impact on pull requests.
+branding:
+  icon: git-merge
+  color: orange
+
+inputs:
+  version:
+    description: Version label to publish. Letters, digits, dots, dashes and underscores only.
+    default: ${{ github.ref_name }}
+  alias:
+    description: Moving alias to publish under. Pull requests are compared with this one.
+    default: latest
+  config:
+    description: Path to dbdocs.yml, relative to working-directory. Found automatically when it sits there.
+    default: ""
+  working-directory:
+    description: The dbt project directory, already holding the dbt artifacts.
+    default: .
+  token:
+    description: Token used to comment on the pull request.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install dbdocs
+      shell: bash
+      env:
+        SETUPTOOLS_SCM_PRETEND_VERSION: 0.0.0
+      run: |
+        python3 -m venv "$RUNNER_TEMP/dbdocs"
+        "$RUNNER_TEMP/dbdocs/bin/pip" install --quiet "$GITHUB_ACTION_PATH[info-schema]"
+
+    - name: Publish to gh-pages
+      if: ${{ !startsWith(github.event_name, 'pull_request') }}
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CONFIG: ${{ inputs.config }}
+        VERSION: ${{ inputs.version }}
+        ALIAS: ${{ inputs.alias }}
+        GIT_AUTHOR_NAME: github-actions[bot]
+        GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        GIT_COMMITTER_NAME: github-actions[bot]
+        GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      run: |
+        "$RUNNER_TEMP/dbdocs/bin/dbdocs" ${CONFIG:+-c "$CONFIG"} deploy --version "$VERSION" --alias "$ALIAS" --push
+
+    - name: Compare with the published docs
+      if: ${{ startsWith(github.event_name, 'pull_request') }}
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CONFIG: ${{ inputs.config }}
+        ALIAS: ${{ inputs.alias }}
+        PROJECT_DIR: ${{ inputs.working-directory }}
+        PR: ${{ github.event.pull_request.number }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: bash "$GITHUB_ACTION_PATH/.github/scripts/pr-diff.sh"

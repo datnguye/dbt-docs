@@ -47,6 +47,9 @@ authoritative; grep it.
   - [Versioned deploy without mike](#versioned-deploy-without-mike)
     - [Theory](#theory-11)
     - [Example](#example-11)
+  - [Site diff from two payloads](#site-diff-from-two-payloads)
+    - [Theory](#theory-21)
+    - [Example](#example-21)
   - [Click group entrypoint](#click-group-entrypoint)
     - [Theory](#theory-12)
     - [Example](#example-12)
@@ -732,8 +735,11 @@ plain-generate path) writes `False`, while `deploy()` passes `versioned=True`.
 The service tier's `isVersioned()` returns that flag; `initVersions()` in ui.js
 early-exits when it is falsy, so a `generate`'d site makes zero `versions.json`
 requests (no 404 noise). A `deploy`'d site always has a sibling `versions.json`,
-so the fetch is safe. `--push` is opt-in (off by default, outward-facing) and
-shells git to publish `gh-pages`, raising `DeployError` on a non-zero exit. Both
+so the fetch is safe. `--push` is opt-in (off by default, outward-facing):
+`gh_pages_checkout` (`dbdocs/site/gh_pages.py`) yields a temporary worktree of the
+`gh-pages` branch, `deploy()` / `delete()` write into its root exactly as they would into the
+output dir, and it commits and pushes, never forced, raising `DeployError` on a git failure.
+Don't switch the caller's branch or force-push. Both
 `deploy()` and `delete()` validate that `version` and every `alias` are safe
 single path segments matching `^[A-Za-z0-9._-]+$` and are not `.` or `..`,
 raising `DeployError` on violation — this includes aliases read back from
@@ -772,10 +778,42 @@ function initVersions() {
 }
 ```
 
-- `dbdocs/site/deploy.py` — `def deploy`, `def _upsert_version`, `def _push_gh_pages`, `def _validate_segment`
+- `dbdocs/site/deploy.py` — `def deploy`, `def _write_version`, `def _remove_version`, `def _upsert_version`, `def _validate_segment`
+- `dbdocs/site/gh_pages.py` — `gh_pages_checkout`
 - `dbdocs/site/builder.py` — `def generate` (`versioned` kwarg, `metadata["versioned"]`)
 - `dbdocs/site/bundle/assets/js/service/service.js` — `isVersioned`
 - `dbdocs/site/bundle/assets/js/ui/ui.js` — `initVersions` (early-exit guard)
+
+## Site diff from two payloads
+
+### Theory
+
+`dbdocs diff` compares two generated **payloads** (`dbdocs-data.json[.gz]`), never artifacts or
+git revisions, so any published site can be the base. A column counts as changed when it was
+removed, retyped or recalculated; "recalculated" compares `column_expressions` (the sqlglot
+lineage chain) and is parsed only for models whose `raw_code` differs. Never compare
+`compiled_code` directly: a CI build compiles into another schema, which is not a change.
+Columns are compared only when both sides have the node `in_catalog`; the rest is listed as
+`unchecked`, because a YAML-only column list would read as removals. Values from a site reach
+the Markdown only through `_code`: they are untrusted. Impact walks `columnLineage`
+transitively over the union of both sites, so a removed column still finds its former dependents. Column names compare case-insensitively.
+
+`action.yml` is a thin wrapper: `deploy --push` on push, `.github/scripts/pr-diff.sh` on pull
+requests, which finds its own comment by a marker line it adds itself. Inputs reach the shell through
+`env`, never by `${{ }}` interpolation inside `run`.
+
+### Example
+
+```python
+# dbdocs/cli/main.py
+result = diff_module.compare(
+    diff_module.load_site(base), diff_module.load_site(head or config.output_path)
+)
+```
+
+- `dbdocs/site/diff.py` — `load_site`, `compare`, `to_markdown`, `_code`
+- `dbdocs/extract/column_lineage.py` — `column_expressions`
+- `action.yml`, `.github/scripts/pr-diff.sh`
 
 ## Click group entrypoint
 
@@ -783,7 +821,7 @@ function initVersions() {
 
 The CLI is a `click.group` with `no_args_is_help=True` and a `--version` option;
 subcommands attach via `@dbdocs.command(name=...)`. Commands are `generate`,
-`serve` (stdlib `http.server` over the output dir), and `deploy`. dbdocs-level
+`serve` (stdlib `http.server` over the output dir), `deploy`, and `diff`. dbdocs-level
 errors are re-raised as `click.ClickException` for clean CLI output.
 `dbdocs/main.py` is the thin console-script shim (`main()` → `cli.dbdocs()`).
 
