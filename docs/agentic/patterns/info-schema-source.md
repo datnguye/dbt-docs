@@ -37,9 +37,7 @@ by `(node, column)`); an empty table keeps the sqlglot result. Only **value line
 kept: rows with `evolution = "scan"` (`_READ_ONLY_EVOLUTIONS` — a join, filter or grouping
 key that is read but doesn't feed the column's value) are dropped, so the lineage means the
 same thing as the sqlglot path's. Don't count `scan` rows as lineage. `metadata.artifact_source` is `"info_schema"`. `InfoSchemaReader.table`
-drops `enabled = false` rows (the parquet lists disabled resources; the manifest doesn't), and
-singular tests are staged with `meta.ignore_in_erd` because dbterd matches relationship tests by
-name. An explicit opt-in with a
+drops `enabled = false` rows (the parquet lists disabled resources; the manifest doesn't). An explicit opt-in with a
 missing directory or an unsupported `dbt.project.schema_version` raises
 `DbDocsConfigError` instead of silently falling back to JSON.
 

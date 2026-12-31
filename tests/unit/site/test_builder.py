@@ -1122,15 +1122,3 @@ def test_build_data_uses_supplied_column_lineage(monkeypatch, config, fake_manif
     data = ReportBuilder(config).build_data(supplied)
     assert data["columnLineage"] == supplied
     assert data["columnLineageMeta"] == {"skipped": 0}
-
-
-class _CrashingErd:
-    def get_erd(self):
-        raise AttributeError("no attribute 'test_metadata'")
-
-
-def test_erd_crash_in_dbterd_is_fail_soft(monkeypatch):
-    warnings = []
-    monkeypatch.setattr(erd_mod.logger, "warning", lambda msg, *args: warnings.append(msg % args))
-    assert erd_mod.build_erd_data(_CrashingErd()) == {"nodes": [], "edges": []}
-    assert "ignore_in_erd" in warnings[0]

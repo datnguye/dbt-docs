@@ -79,7 +79,6 @@ This file is the contract. It says what dbdocs does, in the words of [ontology.m
 - Relationships come from dbterd, by the algorithm in `dbterd.algo`: relationship tests by default, or model contracts.
 - Every related table is drawn, with all its columns. Past 100 tables, those without a relationship are hidden, when any has one, and the page says how many; a focus or a schema filter shows them.
 - Focusing a table draws its direct neighbors, with key columns only.
-- When dbterd trips over the project's tests, the site is still built, with an empty ERD and a warning.
 
 ### Column lineage
 
