@@ -20,6 +20,10 @@ MANIFEST_SCHEMA = "https://schemas.getdbt.com/dbt/manifest/v12.json"
 CATALOG_SCHEMA = "https://schemas.getdbt.com/dbt/catalog/v1.json"
 RUN_RESULTS_SCHEMA = "https://schemas.getdbt.com/dbt/run-results/v6.json"
 
+#: A singular test never declares a relationship, but dbterd's default algo matches
+#: tests by name and crashes on one that merely mentions "relationship".
+_SINGULAR_TEST_META = {"ignore_in_erd": 1}
+
 _NODE_TABLES = (
     ("dbt.models", "model"),
     ("dbt.seeds", "seed"),
@@ -127,6 +131,8 @@ def _physical(row: dict, kind: str) -> dict:
             column_name=row.get("column_name"),
             attached_node=row.get("node_unique_id"),
         )
+        if not row.get("test_name"):
+            record["meta"] = {**(record.get("meta") or {}), **_SINGULAR_TEST_META}
     return record
 
 
@@ -589,12 +595,20 @@ def column_lineage(reader: InfoSchemaReader) -> dict:
 
     Rows whose ``evolution`` is in ``_READ_ONLY_EVOLUTIONS`` (``scan``: a join, filter
     or grouping key that is read but does not feed the column's value) are dropped,
-    so the result means what the sqlglot lineage means. Refs are deduplicated and
+    so the result means what the sqlglot lineage means. Rows touching a resource the
+    reader doesn't list (a disabled model) are dropped too. Refs are deduplicated and
     sorted by ``(node, column)``.
     """
+    known = {
+        row["unique_id"]
+        for table in ("dbt.sources", *(name for name, _ in _NODE_TABLES))
+        for row in reader.table(table)
+    }
     refs: dict[str, set] = defaultdict(set)
     for row in reader.table("dbt.column_lineage"):
         if row.get("evolution") in _READ_ONLY_EVOLUTIONS:
+            continue
+        if not known.issuperset((row["child_node_unique_id"], row["parent_node_unique_id"])):
             continue
         key = f"{row['child_node_unique_id']}.{row['child_column_name']}"
         refs[key].add((row["parent_node_unique_id"], row["parent_column_name"]))

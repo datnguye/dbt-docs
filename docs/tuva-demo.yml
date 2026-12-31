@@ -1,0 +1,18 @@
+# dbdocs config for the large-project demo: The Tuva Project plus its standalone
+# packages, built with dbt 2.0 (Fusion) and read purely from the parquet info
+# schema. docs/scripts/tuva-demo/build-artifacts.sh regenerates the artifacts.
+# `dbdocs deploy` writes it into docs/demo-tuva/ (gitignored) and mike publishes it
+# at /latest/demo-tuva/latest/.
+
+site_name: dbdocs demo — The Tuva Project
+site_description: 570+ healthcare models built with dbt 2.0, read straight from its info schema
+site_url: https://dbdocs.datnguye.me/latest/demo-tuva/latest/
+site_author: Tuva Health
+project_name: The Tuva Project
+repo_name: tuva-health/tuva
+repo_url: https://github.com/tuva-health/tuva
+
+target_dir: tests/fixtures/tuva
+info_schema: true
+output_dir: docs/demo-tuva
+readme: tests/fixtures/tuva/README.md

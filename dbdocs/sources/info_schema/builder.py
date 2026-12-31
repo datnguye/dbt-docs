@@ -37,19 +37,17 @@ class InfoSchemaReportBuilder(ReportBuilder):
         super().__init__(config)
         self.reader = InfoSchemaReader(config.info_schema_path)
 
-    def build_data(self) -> dict:
+    def build_data(self, column_lineage: "dict | None" = None) -> dict:
         target = Path(self.config.target_path)
+        column_lineage = column_lineage or synth.column_lineage(self.reader) or None
+        if column_lineage is None:
+            logger.info("dbt.column_lineage is empty — using sqlglot column lineage.")
         run_results = _read_json(Path(self._resolve_run_results_path()))
         with tempfile.TemporaryDirectory() as staging:
             self._stage(Path(staging), target, run_results)
             staged = ReportBuilder(replace(self.config, target_dir=staging, run_results=None))
-            data = staged.build_data()
+            data = staged.build_data(column_lineage)
         data["metadata"]["artifact_source"] = ARTIFACT_SOURCE
-        lineage = synth.column_lineage(self.reader)
-        if lineage:
-            data["columnLineage"] = lineage
-        else:
-            logger.info("dbt.column_lineage is empty — keeping sqlglot column lineage.")
         return data
 
     def _stage(self, staging: Path, target: Path, run_results: "dict | None") -> None:

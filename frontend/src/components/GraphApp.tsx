@@ -21,6 +21,16 @@ const nodeTypes = { lineage: LineageNode };
 const MAX_UNFOCUSED_DAG_NODES = 400;
 
 const DAG_FIT_FOCUSED: FitViewOptions = { padding: 0.2 };
+const MAX_LEGIBLE_FIT_NODES = 25;
+
+/**
+ * How a focused DAG is framed: the whole neighborhood when it fits legibly,
+ * otherwise centered on the focus at a readable zoom, leaving the rest to panning.
+ */
+export function focusedFit(focusId: string, nodeCount: number): FitViewOptions {
+  if (nodeCount <= MAX_LEGIBLE_FIT_NODES) return DAG_FIT_FOCUSED;
+  return { nodes: [{ id: focusId }], minZoom: 0.6, maxZoom: 0.6 };
+}
 
 const CATALOG_ORDER: ResourceType[] = ["model", "source", "seed", "snapshot", "analysis", "operation"];
 const SEMANTIC_ORDER: ResourceType[] = ["metric", "semantic_model", "saved_query"];
@@ -396,7 +406,10 @@ export function GraphApp({
     if (onOpenNode) onOpenNode(node.id);
   };
 
-  const dagFitOptions = focusId ? DAG_FIT_FOCUSED : undefined;
+  const dagFitOptions = useMemo(
+    () => (focusId ? focusedFit(focusId, dagKeep.size) : undefined),
+    [focusId, dagKeep],
+  );
 
   return (
     <div className="dbd-graph">

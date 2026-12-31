@@ -10,6 +10,10 @@ you through switching dbdocs onto the information schema.
 
 ![dbt Fusion writes the info schema with strict static analysis; dbdocs, with info_schema: true, builds and serves the site from it](../../assets/img/dbt-2-info-schema.gif)
 
+Want to see the result at scale first? The
+[Tuva demo](/latest/demo-tuva/latest/){ target="_blank" } is 570+ models read from
+nothing but the information schema.
+
 ## Two ways to read a dbt 2.0 project
 
 | | Default (JSON artifacts) | Info schema (opt-in) |

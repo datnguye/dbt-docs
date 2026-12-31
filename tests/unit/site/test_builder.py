@@ -1106,3 +1106,24 @@ def test_default_path_builds_a_catalog_less_dbt2_project(config, v2_target):
     assert len(data["erd"]["nodes"]) == 13
     assert len(data["erd"]["edges"]) == 3
     assert data["health"]["testResults"]["summary"]["pass"] == 30
+
+
+def test_build_data_uses_supplied_column_lineage(monkeypatch, config, fake_manifest, fake_catalog):
+    _patch_boundaries(monkeypatch, fake_manifest, fake_catalog)
+    monkeypatch.setattr("dbdocs.site.builder.ColumnLineageExtractor", None)
+    supplied = {"model.shop.customers.id": [{"node": "model.shop.stg_customers", "column": "id"}]}
+    data = ReportBuilder(config).build_data(supplied)
+    assert data["columnLineage"] == supplied
+    assert data["columnLineageMeta"] == {"skipped": 0}
+
+
+class _CrashingErd:
+    def get_erd(self):
+        raise AttributeError("no attribute 'test_metadata'")
+
+
+def test_erd_crash_in_dbterd_is_fail_soft(monkeypatch):
+    warnings = []
+    monkeypatch.setattr(erd_mod.logger, "warning", lambda msg, *args: warnings.append(msg % args))
+    assert erd_mod.build_erd_data(_CrashingErd()) == {"nodes": [], "edges": []}
+    assert "ignore_in_erd" in warnings[0]

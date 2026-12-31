@@ -241,13 +241,15 @@ def _lineage_row(parent, column, evolution):
 def test_column_lineage_keeps_value_sources_sorted_and_unique(fake_reader):
     reader = fake_reader(
         {
+            "dbt.models": [{"unique_id": f"model.p.{name}"} for name in "abcd"],
             "dbt.column_lineage": [
                 _lineage_row("model.p.c", "z", "mod"),
                 _lineage_row("model.p.a", "y", "copy"),
                 _lineage_row("model.p.a", "y", "copy"),
                 _lineage_row("model.p.a", "join_key", "scan"),
                 _lineage_row("model.p.d", "w", None),
-            ]
+                _lineage_row("model.p.disabled", "v", "copy"),
+            ],
         }
     )
     assert synth.column_lineage(reader) == {

@@ -30,9 +30,14 @@ class InfoSchemaReader:
             )
 
     def table(self, name: str) -> "list[dict]":
-        """The table's rows, read once per reader and served from memory after."""
+        """The table's enabled rows, read once per reader and served from memory after.
+
+        The parquet lists disabled resources too; dbt's manifest keeps them out of its
+        collections, so they are dropped here.
+        """
         if name not in self._tables:
-            self._tables[name] = self._read(self.directory / f"{name}.parquet")
+            rows = self._read(self.directory / f"{name}.parquet")
+            self._tables[name] = [row for row in rows if row.get("enabled") is not False]
         return self._tables[name]
 
     @staticmethod

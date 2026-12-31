@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveLayout, type SizedErdNode } from "@datnguye/erd-flow";
-import { buildErdHash, erdEstimateSize, toErdPayload } from "@/components/ErdApp";
+import { buildErdHash, erdEstimateSize, relatedOnly, toErdPayload } from "@/components/ErdApp";
 import type { DbdocsData } from "@/lib/types";
 
 const DATA: DbdocsData = {
@@ -166,5 +166,23 @@ describe("buildErdHash", () => {
   it("URL-encodes special characters in erd_focus", () => {
     const hash = buildErdHash("model.my project.a b", "");
     expect(hash).toContain("erd_focus=model.my%20project.a%20b");
+  });
+});
+
+describe("relatedOnly", () => {
+  const related = toErdPayload(DATA);
+  const lonely = Array.from({ length: 150 }, (_, i) => ({ ...related.nodes[0], id: `model.s.x${i}` }));
+
+  it("keeps every table on a small project", () => {
+    expect(relatedOnly(related)).toBe(related);
+  });
+
+  it("hides tables without relationships past the cap", () => {
+    const payload = relatedOnly({ ...related, nodes: [...related.nodes, ...lonely] });
+    expect(payload.nodes.map((n) => n.id)).toEqual(["model.s.a", "model.s.b"]);
+  });
+
+  it("keeps everything when there are no relationships to prefer", () => {
+    expect(relatedOnly({ ...related, nodes: lonely, edges: [] }).nodes).toHaveLength(150);
   });
 });

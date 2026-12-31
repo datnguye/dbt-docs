@@ -102,6 +102,10 @@ Two distinct "docs" live here — don't conflate them:
   nests the whole docs build under its version alias, so the demo lands at
   **`/latest/demo/latest/`** — links point there. Locally (`mkdocs serve`, no
   mike prefix) it's at `/demo/latest/`.
+- **A large dbt 2.0 demo** (The Tuva Project, read from parquet only) is deployed the
+  same way via `docs/tuva-demo.yml` into `docs/demo-tuva/`, at
+  **`/latest/demo-tuva/latest/`**. Its artifacts are committed in
+  `tests/fixtures/tuva/`; `docs/scripts/tuva-demo/build-artifacts.sh` rebuilds them.
 
 ### CI/CD
 

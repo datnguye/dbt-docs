@@ -1,6 +1,19 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 8799;
+export const LARGE_PORT = 8797;
+
+// Builds a demo config into its output_dir, then serves it. The SPA lands at
+// /latest/ (the deploy alias).
+function demoServer(config: string, port: number) {
+  const dbdocs = `uv run dbdocs -c docs/${config}.yml`;
+  return {
+    command: `cd .. && ${dbdocs} deploy --version e2e --alias latest && ${dbdocs} serve -p ${port}`,
+    url: `http://127.0.0.1:${port}/latest/index.html`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  };
+}
 
 export default defineConfig({
   testDir: "./test/e2e",
@@ -13,14 +26,5 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    // Build the demo (jaffle_shop fixtures) into docs/demo/, then serve it. The
-    // SPA lands at /latest/ (the deploy alias) — baseURL above points there.
-    command:
-      "cd .. && uv run dbdocs -c docs/dbdocs-demo.yml deploy --version e2e --alias latest" +
-      ` && uv run dbdocs -c docs/dbdocs-demo.yml serve -p ${PORT}`,
-    url: `http://127.0.0.1:${PORT}/latest/index.html`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [demoServer("dbdocs-demo", PORT), demoServer("tuva-demo", LARGE_PORT)],
 });

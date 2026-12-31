@@ -409,14 +409,15 @@ but the **DAG and ERD use different strategies** — don't conflate them:
   set; when unfocused and over `MAX_UNFOCUSED_DAG_NODES`, it shows a "focus a
   node" placeholder instead of laying out every node. `buildDagFlow(data,
   keepIds)` filters to the kept set up front, so dagre never sees the full graph.
-- **ERD — render all, lazily.** The ERD is rendered by the shared
+- **ERD — render all related tables, lazily.** The ERD is rendered by the shared
   `@datnguye/erd-flow` package's `<ErdFlow>`, hosted by `ErdApp`
   (`frontend/src/components/ErdApp.tsx`), which owns the toolbar, lock button,
   hash sync, and empty states. The package installs from the npm registry
   (`"@datnguye/erd-flow": "^1.0.0"` in `frontend/package.json`). The overview
-  ERD has **no node cap**: it lays out
-  *every* table (schema-filtered in `toErdPayload`) so the whole snowflake is
-  visible, and passes `onlyRenderVisibleElements={isErd}` so React Flow mounts
+  ERD has **no cap on related tables**: it lays out every table that has an edge
+  (`relatedOnly` hides the unrelated ones once there are more than
+  `MAX_ERD_UNRELATED_NODES` tables, and says so in the toolbar; a schema filter or
+  focus brings them back), and passes `onlyRenderVisibleElements={isErd}` so React Flow mounts
   just the nodes in the viewport — DOM cost is bounded by what's on screen, not
   by N. Removing that prop would regress this (each ERD card renders a row per
   column, so the lazy render is load-bearing). Focusing a table (search box)
@@ -456,7 +457,9 @@ overrides the default left-right dagre rank direction with `"TB"` (top-to-bottom
 via the layout registry's `opts.direction` (the `dagre` engine forwards it to
 `rankdir`; the unfocused DAG ignores it), and uses the
 tighter `DAG_FIT_FOCUSED` (`padding: 0.2`) for the initial / data-change /
-fullscreen fit instead of the full-graph default. Don't hardcode `rankdir` at the
+fullscreen fit instead of the full-graph default. Past `MAX_LEGIBLE_FIT_NODES`
+nodes `focusedFit` centers on the focus at a readable zoom instead of shrinking the
+whole neighborhood to specks. Don't hardcode `rankdir` at the
 call site — thread it through `opts.direction` so the engine stays the single
 layout authority (see **Pluggable graph layout**).
 
@@ -1403,6 +1406,10 @@ Every section on every node page is a native `<details class="node-section">` bl
 - **Expand all / Collapse all** — `expandCollapseBtn()` queries all `.node-section` elements on the page; if any is closed it sets all open; if all are open it closes all. Added to the badges row in `nodePageHeader`. It registers a single capturing `app` `toggle` listener tracked at module scope (`expandCollapseRefresh`); each render and every non-node `route()` removes the prior listener before attaching a new one, so navigating between node pages never leaks accumulating `refresh` closures on the persistent `app` element. The button label (`Expand all`/`Collapse all`) is its own accessible name — no aggregate `aria-expanded` (each `<details>` already exposes its own open state to AT).
 - **Deep-link `?sec=<suffix>`** — `route()` calls `focusSection(sec)` which forces `node-sec-{sec}` open and scrolls it into view after layout. `?col=` deep-links also force `node-sec-columns` open via `_forceNodeSectionOpen`.
 - **Lazy ERD mount** — the Related ERD section starts default-closed; its `<details>` `toggle` listener mounts the React Flow bundle the first open and reuses the host thereafter. Navigation away cleans up via the existing `unmountGraph()` at the top of `route()`.
+- **Long lists are capped, not dropped** — health rule rows (`HEALTH_ROWS_SHOWN`) and a
+  column's lineage chips (`LINEAGE_CHIPS_SHOWN`) end in a `showMoreButton` that appends the
+  rest and moves focus to the first revealed link. Sidebar schemas start closed past
+  `NAV_OPEN_SCHEMAS_MAX` nodes; `highlightNav` opens the active node's schema.
 - **Heavy sections default-closed** — Related ERD and Transformation logic start closed; all data-bearing sections (Details, Depends on, Referenced by, Columns, Tests) start open when non-empty.
 - **Scroll-spy active section** — on a node page, `_initSectionObserver()` wires an `IntersectionObserver` (rooted on `app`) over each open `details.node-section > summary`; the section currently in view carries `section-in-view`, which tints its summary with `--accent` (CSS `details.node-section.section-in-view > summary`). A capturing `toggle` listener (`sectionObserverRefresh`) re-observes summaries as sections open. Both the observer and that listener are torn down at the top of `route()` (alongside `expandCollapseRefresh`) so navigating between node pages never leaks observers or listeners on the persistent `app`. Guarded behind `window.IntersectionObserver` (no-op when absent).
 
@@ -1485,12 +1492,15 @@ string because v12 declares a string while dbt 2.0 emits an object. Parquet keep
 history, so `build_run_results` takes the latest invocation that contains tests rather
 than the last (possibly test-less) `run_results.json`.
 
-After the base build, `columnLineage` is replaced by `dbt.column_lineage` when it has value
-rows (parent to child, remapped to `{"node.col": [{node, column}]}`, deduplicated and sorted
+`columnLineage` comes from `dbt.column_lineage` when it has value rows: the builder passes
+it to `build_data(column_lineage)`, which then skips the CPU-heavy sqlglot pass entirely (parent to child, remapped to `{"node.col": [{node, column}]}`, deduplicated and sorted
 by `(node, column)`); an empty table keeps the sqlglot result. Only **value lineage** is
 kept: rows with `evolution = "scan"` (`_READ_ONLY_EVOLUTIONS` — a join, filter or grouping
 key that is read but doesn't feed the column's value) are dropped, so the lineage means the
-same thing as the sqlglot path's. Don't count `scan` rows as lineage. `metadata.artifact_source` is `"info_schema"`. An explicit opt-in with a
+same thing as the sqlglot path's. Don't count `scan` rows as lineage. `metadata.artifact_source` is `"info_schema"`. `InfoSchemaReader.table`
+drops `enabled = false` rows (the parquet lists disabled resources; the manifest doesn't), and
+singular tests are staged with `meta.ignore_in_erd` because dbterd matches relationship tests by
+name. An explicit opt-in with a
 missing directory or an unsupported `dbt.project.schema_version` raises
 `DbDocsConfigError` instead of silently falling back to JSON.
 
@@ -1505,7 +1515,7 @@ return module.InfoSchemaReportBuilder(config)
 
 # dbdocs/sources/info_schema/builder.py
 staged = ReportBuilder(replace(self.config, target_dir=staging, run_results=None))
-data = staged.build_data()
+data = staged.build_data(column_lineage)
 ```
 
 - `dbdocs/sources/factory.py` — `builder_for`

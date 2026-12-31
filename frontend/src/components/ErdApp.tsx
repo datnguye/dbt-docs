@@ -97,6 +97,19 @@ export function toErdPayload(data: DbdocsData, schema?: string | null): ErdPaylo
   return { nodes, edges, metadata: { erd_algo: data.metadata?.erd_algo } };
 }
 
+const MAX_ERD_UNRELATED_NODES = 100;
+
+/**
+ * On a large project most tables have no relationship, and laying them all out
+ * shrinks the related ones to a speck. Past the cap, keep only tables that have an
+ * edge; with no edges at all there is nothing better to show, so keep everything.
+ */
+export function relatedOnly(payload: ErdPayload): ErdPayload {
+  if (payload.nodes.length <= MAX_ERD_UNRELATED_NODES || payload.edges.length === 0) return payload;
+  const related = new Set(payload.edges.flatMap((e) => [e.from_id, e.to_id]));
+  return { ...payload, nodes: payload.nodes.filter((n) => related.has(n.id)) };
+}
+
 function erdUniqueSchemas(erdNodes: ErdNodeRecord[]): string[] {
   return sortedSchemas(erdNodes.map((n) => n.schema_name));
 }
@@ -217,10 +230,15 @@ export function ErdApp({
 
   const erdAlgo = data.metadata?.erd_algo ?? "test_relationship";
 
-  const payload = useMemo(
+  const fullPayload = useMemo(
     () => toErdPayload(data, isErd ? erdSchema || null : null),
     [data, isErd, erdSchema],
   );
+  const payload = useMemo(
+    () => (isErd && !erdFocusId && !erdSchema ? relatedOnly(fullPayload) : fullPayload),
+    [isErd, erdFocusId, erdSchema, fullPayload],
+  );
+  const hiddenTables = fullPayload.nodes.length - payload.nodes.length;
 
   const erdNoTables = isErd && !erdFocusId && erdNodes.length === 0;
   const erdFilterEmpty = isErd && !erdFocusId && !erdNoTables && payload.nodes.length === 0;
@@ -258,6 +276,12 @@ export function ErdApp({
       )}
       {isErd && (
         <div className="dbd-erd-bar">
+          {hiddenTables > 0 && (
+            <span className="dbd-erd-note">
+              Showing the {payload.nodes.length} related tables. {hiddenTables} without
+              relationships are hidden — focus a table or pick a schema to see them.
+            </span>
+          )}
           <button
             type="button"
             className={`dbd-lock-btn${unlocked ? " on" : ""}`}

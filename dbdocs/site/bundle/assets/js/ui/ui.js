@@ -211,6 +211,7 @@ function _buildCatalogPanel() {
   var wrap = el("div", { "data-tab-panel": "catalog" });
   var TREE = svc.tree();
   var NODES = svc.nodes();
+  var openSchemas = Object.keys(NODES).length <= NAV_OPEN_SCHEMAS_MAX;
   Object.keys(TREE).forEach(function (db) {
     var dbDetails = el("details", { class: "nav-section nav-db", open: "" }, [
       el("summary", {}, [icon("database"), el("span", {}, [db])]),
@@ -219,11 +220,11 @@ function _buildCatalogPanel() {
       var ids = svc.sortedNodeIds(TREE[db][schema]);
       var items = el("ul", { class: "nav-items" }, ids.map(function (id) {
         var n = NODES[id];
-        return el("li", { "data-filter": svc.treeFilterText(id) }, [el("a", { href: "#/node/" + encodeURIComponent(id), "data-node": id }, [
+        return el("li", { "data-filter": svc.treeFilterText(id) }, [el("a", { href: "#/node/" + encodeURIComponent(id), "data-node": id, title: n.label }, [
           el("span", { class: "dot " + n.resource_type }), n.label,
         ])]);
       }));
-      var schemaDetails = el("details", { class: "nav-section nav-schema", open: "" }, [
+      var schemaDetails = el("details", { class: "nav-section nav-schema", open: openSchemas ? "" : null }, [
         el("summary", {}, [icon("schema"), el("span", {}, [schema])]), items,
       ]);
       dbDetails.appendChild(schemaDetails);
@@ -382,7 +383,12 @@ function highlightNav(r) {
       if (sec) sec.open = true;
     }
     var a = sidebar.querySelector('[data-node="' + (window.CSS && CSS.escape ? CSS.escape(r.id) : r.id) + '"]');
-    if (a) a.classList.add("active");
+    if (a) {
+      a.classList.add("active");
+      var schemaSection = a.closest(".nav-schema");
+      if (schemaSection) schemaSection.open = true;
+      a.scrollIntoView({ block: "nearest" });
+    }
   } else {
     var navKey = r.view === "dag" ? "dag" : r.view === "health" ? "health" : "overview";
     var nav = sidebar.querySelector('[data-nav="' + navKey + '"]');
@@ -593,13 +599,31 @@ function healthDimensionSection(d, focusDim) {
   return el("details", attrs, [summary, body]);
 }
 
+var HEALTH_ROWS_SHOWN = 20;
+var LINEAGE_CHIPS_SHOWN = 5;
+var NAV_OPEN_SCHEMAS_MAX = 200;
+
+/* A button that reveals the rest of a capped list: `onMore` appends the remaining
+   items and returns the first one, whose link takes focus as the button goes away. */
+function showMoreButton(label, onMore) {
+  var btn = el("button", { class: "show-more", type: "button", onclick: function () {
+    var link = onMore().querySelector("a[href]");
+    btn.remove();
+    if (link) link.focus();
+  } }, [label]);
+  return btn;
+}
+
+function healthRuleRow(f) {
+  return el("tr", {}, [
+    el("td", {}, [healthNodeCell(f.node)]),
+    el("td", {}, [f.message ? el("span", {}, [f.message]) : el("span", { class: "muted" }, ["—"])]),
+  ]);
+}
+
 function healthRuleBlock(rule, items) {
-  var rows = items.map(function (f) {
-    return el("tr", {}, [
-      el("td", {}, [healthNodeCell(f.node)]),
-      el("td", {}, [f.message ? el("span", {}, [f.message]) : el("span", { class: "muted" }, ["—"])]),
-    ]);
-  });
+  var tbody = el("tbody", {}, items.slice(0, HEALTH_ROWS_SHOWN).map(healthRuleRow));
+  var rest = items.slice(HEALTH_ROWS_SHOWN);
   var head = el("div", { class: "health-rule-head" }, [
     el("code", { class: "health-rule-name" }, [healthLabel(rule)]),
     el("span", { class: "health-cat-count muted" }, [" (" + items.length + ")"]),
@@ -609,8 +633,13 @@ function healthRuleBlock(rule, items) {
     head,
     el("table", {}, [
       el("thead", {}, [el("tr", {}, [th("Node"), th("Detail")])]),
-      el("tbody", {}, rows),
+      tbody,
     ]),
+    rest.length ? showMoreButton("Show all " + items.length, function () {
+      var rows = rest.map(healthRuleRow);
+      rows.forEach(function (row) { tbody.appendChild(row); });
+      return rows[0];
+    }) : null,
   ]);
 }
 
@@ -941,8 +970,8 @@ function _columnsSection(n) {
         el("td", {}, (c.tags || []).map(function (t) { return el("span", { class: "badge tag" }, ["#" + t]); })),
         el("td", {}, (c.tests || []).map(function (t) { return el("span", { class: "badge test" }, [t]); })),
         el("td", { html: String(c.description || "") }, []),
-        el("td", {}, upstreamChips(colLin[String(c.name).toLowerCase()])),
-        el("td", {}, downstreamChips(dnLin[String(c.name).toLowerCase()])),
+        el("td", {}, [lineageChips(colLin[String(c.name).toLowerCase()])]),
+        el("td", {}, [lineageChips(dnLin[String(c.name).toLowerCase()])]),
       ]);
     });
     body = el("table", {}, [
@@ -1272,34 +1301,29 @@ function renderExposureNode(n) {
 }
 function th(t) { return el("th", {}, [t]); }
 
-function upstreamChips(upstream) {
-  if (!upstream || !upstream.length) return [el("span", { class: "muted" }, ["—"])];
-  var NODES = svc.nodes();
-  return upstream.map(function (u) {
-    var label = NODES[u.node] ? NODES[u.node].label : svc.shortName(u.node);
-    return el("span", { class: "up-chip" }, [
-      el("span", { class: "up-model" }, [label + "."]),
-      el("a", {
-        href: "#/node/" + encodeURIComponent(u.node) + "?col=" + encodeURIComponent(u.column),
-        title: u.node,
-      }, [u.column]),
-    ]);
-  });
+function lineageChip(ref) {
+  var node = svc.nodes()[ref.node];
+  return el("span", { class: "up-chip" }, [
+    el("span", { class: "up-model" }, [(node ? node.label : svc.shortName(ref.node)) + "."]),
+    el("a", {
+      href: "#/node/" + encodeURIComponent(ref.node) + "?col=" + encodeURIComponent(ref.column),
+      title: ref.node,
+    }, [ref.column]),
+  ]);
 }
 
-function downstreamChips(downstream) {
-  if (!downstream || !downstream.length) return [el("span", { class: "muted" }, ["—"])];
-  var NODES = svc.nodes();
-  return downstream.map(function (u) {
-    var label = NODES[u.node] ? NODES[u.node].label : svc.shortName(u.node);
-    return el("span", { class: "up-chip" }, [
-      el("span", { class: "up-model" }, [label + "."]),
-      el("a", {
-        href: "#/node/" + encodeURIComponent(u.node) + "?col=" + encodeURIComponent(u.column),
-        title: u.node,
-      }, [u.column]),
-    ]);
-  });
+function lineageChips(refs) {
+  if (!refs || !refs.length) return el("span", { class: "muted" }, ["—"]);
+  var box = el("div", { class: "up-chips" }, refs.slice(0, LINEAGE_CHIPS_SHOWN).map(lineageChip));
+  var rest = refs.slice(LINEAGE_CHIPS_SHOWN);
+  if (rest.length) {
+    box.appendChild(showMoreButton("+" + rest.length + " more", function () {
+      var chips = rest.map(lineageChip);
+      chips.forEach(function (chip) { box.appendChild(chip); });
+      return chips[0];
+    }));
+  }
+  return box;
 }
 
 function codeTabs(n) {
