@@ -872,3 +872,12 @@ test.describe("mobile", () => {
     await expect(page.locator("#search")).toBeFocused();
   });
 });
+
+test("the About page opens the agent guide and the API", async ({ page, request }) => {
+  await page.goto("index.html#/about");
+  for (const name of [/agent guide/i, /JSON API/]) {
+    const href = await page.locator("#app").getByRole("link", { name }).getAttribute("href");
+    expect(href).toMatch(/\.(txt|json)$/);
+    expect((await request.get(new URL(href!, page.url()).href)).ok()).toBe(true);
+  }
+});

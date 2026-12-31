@@ -10,6 +10,7 @@ One vocabulary for the spec, the code, the docs and the site. People read the Te
 | Shell | `dbdocs/site/bundle/` | The site's own HTML, CSS and JavaScript, the same for every project |
 | Payload | `build_data`, `dbdocs-data.json.gz` | The one data file the shell reads |
 | API | `_write_api`, `api/v1/` | The payload as addressable JSON files, for programs |
+| Agent guide | `llms_txt`, `llms.txt` | The page that tells an AI agent how to use the API |
 | Node | `nodes`, `unique_id` | Anything of the project with a page of its own |
 | Resource type | `resource_type`, `rtype` | A node's kind: model, source, seed, metric, … |
 | Band | `DagLayer`, `layerTypes`, `resourceTabs` | A group of resource types: Catalog, Semantic or Other |

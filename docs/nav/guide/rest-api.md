@@ -83,6 +83,18 @@ materialization, owner, …) each file adds:
   [dbt-project-evaluator](https://dbt-labs.github.io/dbt-project-evaluator/)
   dimensions plus, when a `run_results.json` was present, the per-test detail.
 
+## Point an agent at it
+
+Next to `api/v1/` sits `llms.txt`, a short guide in the [llms.txt](https://llmstxt.org)
+format: which file answers which question, and the traps (such as column names that
+change case between dbt and the warehouse). Give your agent its address and ask away:
+
+> Read https://dbdocs.datnguye.me/latest/demo/latest/llms.txt, then tell me what breaks
+> if I drop `order_total` from `stg_orders`.
+
+It fetches the index and a few node files instead of swallowing the whole project. Your
+token budget will send a thank-you card. In a versioned deploy every version has its own.
+
 ## Schemas & validation
 
 Every emitted document carries a **relative `$schema` self-pointer**, so any

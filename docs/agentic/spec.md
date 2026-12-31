@@ -49,7 +49,7 @@ This file is the contract. It says what dbdocs does, in the words of [ontology.m
 | `#/erd` | The overview, scrolled to the ERD |
 | `#/column/<id>?col=<name>` | **Column trace** |
 | `#/health` | **Health Check** |
-| `#/about` | About: the API's files and the configured links (hidden when `show_about` is false) |
+| `#/about` | About: the agent guide, the API's files and the configured links (hidden when `show_about` is false) |
 
 ### Sidebar and search
 
@@ -92,6 +92,8 @@ This file is the contract. It says what dbdocs does, in the words of [ontology.m
 ## API
 
 `generate` writes the same data as JSON files under `api/v1/`: `index.json`, `nodes/<id>.json` (with its dependencies and column lineage in both directions), `lineage.json`, `column-lineage.json` and `health.json`. Each names its JSON Schema, which is published beside it.
+
+Beside it, `llms.txt` is the **agent guide**: what the project is, how to answer common questions with the fewest and smallest files, and a relative link to each of them.
 
 ## Versions
 

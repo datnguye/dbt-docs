@@ -1180,6 +1180,7 @@ column_lineage_doc = {
 }
 ```
 
+- `dbdocs/site/llms_txt.py` — `render` writes `llms.txt`, the agent guide to this tree; `NODE_FIELDS` and its links are tested against a generated site, so a renamed field or file fails there
 - `dbdocs/site/api_schema.py` — `INDEX_SCHEMA`, `NODE_SCHEMA` (`column_referenced_by`), `LINEAGE_SCHEMA`, `HEALTH_SCHEMA`, `_COLUMN_REF_ITEM`, `COLUMN_LINEAGE_SCHEMA`, `SCHEMA_FILES`
 - `dbdocs/site/builder.py` — `_UNSAFE_ID_CHARS`, `def _index_column_lineage`, `def _invert_column_lineage`, `def _serialize`, `def _write_api`, `def generate`, `def build_data` (`cl_extractor`, `columnLineageMeta`)
 - `pyproject.toml` — `jsonschema>=4.20` in the `dev` dependency group
