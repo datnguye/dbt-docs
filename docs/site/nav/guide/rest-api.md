@@ -77,8 +77,9 @@ materialization, owner, …) each file adds:
 - **`column-lineage.json`** — `{$schema, skipped, edges, children}`. `edges` is
   the upstream map (each `node.column` lists what it derives from); `children` is
   its inversion (each upstream column lists the downstream columns that depend on
-  it — the impact-analysis direction). `skipped` is the count of models that
-  could not be parsed for column lineage.
+  it — the impact-analysis direction). `skipped` is the count of models
+  dbdocs could not parse for column lineage. With the info schema the lineage is dbt's
+  own and `skipped` is 0, though dbt may have left models out.
 - **`health.json`** — the project Health Check: the six
   [dbt-project-evaluator](https://dbt-labs.github.io/dbt-project-evaluator/)
   dimensions plus, when a `run_results.json` was present, the per-test detail.

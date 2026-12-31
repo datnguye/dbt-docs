@@ -220,10 +220,39 @@ def test_redeploy_keeps_and_refreshes_the_aliases(patched_builder, tmp_path):
     assert not (site / "latest").exists()
 
 
-def test_redeploy_rejects_a_malicious_alias_in_versions_json(patched_builder, tmp_path):
+@pytest.mark.parametrize("alias", ["../evil", 1])
+def test_redeploy_rejects_a_malicious_alias_in_versions_json(patched_builder, tmp_path, alias):
     site = tmp_path / "site"
     site.mkdir()
-    index = [{"version": "1.0", "title": "1.0", "aliases": ["../evil"]}]
+    index = [{"version": "1.0", "title": "1.0", "aliases": [alias]}]
     (site / "versions.json").write_text(json.dumps(index), encoding="utf-8")
     with pytest.raises(DeployError, match="Invalid alias"):
         deploy_mod.deploy(DbDocsConfig(output_dir=str(site)), version="1.0")
+
+
+def test_a_version_named_like_an_alias_is_never_overwritten(patched_builder, tmp_path):
+    site = tmp_path / "site"
+    cfg = DbDocsConfig(output_dir=str(site))
+    deploy_mod.deploy(cfg, version="1.0", alias="main")
+    deploy_mod.deploy(cfg, version="main")
+    (site / "main" / "index.html").write_text("main build", encoding="utf-8")
+    deploy_mod.deploy(cfg, version="1.0")
+    assert (site / "main" / "index.html").read_text(encoding="utf-8") == "main build"
+
+
+@pytest.mark.parametrize("version", ["1.0", "2.0"])
+def test_an_alias_cannot_be_a_version(patched_builder, tmp_path, version):
+    cfg = DbDocsConfig(output_dir=str(tmp_path / "site"))
+    deploy_mod.deploy(cfg, version="1.0")
+    with pytest.raises(DeployError, match="'1.0' is already a version"):
+        deploy_mod.deploy(cfg, version=version, alias="1.0")
+
+
+def test_redeploy_reads_an_index_without_aliases(patched_builder, tmp_path):
+    site = tmp_path / "site"
+    site.mkdir()
+    index = [{"version": "1.0", "aliases": None}, {"version": "2.0", "aliases": None}]
+    (site / "versions.json").write_text(json.dumps(index), encoding="utf-8")
+    deploy_mod.deploy(DbDocsConfig(output_dir=str(site)), version="1.0", alias="latest")
+    versions = json.loads((site / "versions.json").read_text(encoding="utf-8"))
+    assert {v["version"]: v["aliases"] for v in versions} == {"1.0": ["latest"], "2.0": []}

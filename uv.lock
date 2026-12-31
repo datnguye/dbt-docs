@@ -356,7 +356,8 @@ source = { editable = "." }
 dependencies = [
     { name = "artifact-parser" },
     { name = "click" },
-    { name = "dbterd" },
+    { name = "dbterd", version = "1.38.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "dbterd", version = "1.39.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "sqlglot" },
@@ -390,7 +391,7 @@ docs = [
 requires-dist = [
     { name = "artifact-parser", extras = ["dbt"], specifier = ">=2.0.0" },
     { name = "click", specifier = ">=8.1" },
-    { name = "dbterd", specifier = ">=1.35.1" },
+    { name = "dbterd", specifier = ">=1.36.0" },
     { name = "duckdb", marker = "extra == 'info-schema'", specifier = ">=1.1" },
     { name = "pydantic", specifier = ">=2.13.4" },
     { name = "pyyaml", specifier = ">=6.0" },
@@ -564,17 +565,39 @@ wheels = [
 
 [[package]]
 name = "dbterd"
-version = "1.35.1"
+version = "1.38.2"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version < '3.11'",
+]
 dependencies = [
-    { name = "artifact-parser" },
-    { name = "click" },
-    { name = "requests" },
+    { name = "artifact-parser", marker = "python_full_version < '3.11'" },
+    { name = "click", marker = "python_full_version < '3.11'" },
+    { name = "pyyaml", marker = "python_full_version < '3.11'" },
+    { name = "requests", marker = "python_full_version < '3.11'" },
     { name = "tomli", marker = "python_full_version < '3.11'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5b/f7/7c3fb8003dae42b1c584e473e09993e92954343f62f35259234e1c2ef8a4/dbterd-1.35.1.tar.gz", hash = "sha256:bfe24cadee8c55053e57e95640229e31763c815b2fb41f8ce0c1596322388b1e", size = 72406, upload-time = "2026-11-14T10:06:36.713Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/26/6c/38658e65ffc1b8c9a455bd6cef7911dbb6228edd902acfee142dd914133c/dbterd-1.38.2.tar.gz", hash = "sha256:8cd9726ece675e82c853aabecc767768bf9ab4c905eb1413568ebf6c5bd2a713", size = 87660, upload-time = "2026-12-31T01:36:00.251Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d9/5c/376adf9a10793a2ee3e19c7e3e5519d265725cbe332c659d906eced41b9e/dbterd-1.35.1-py3-none-any.whl", hash = "sha256:733799bf369fc954fa792e79af99a13ff66c4dc3faacb20beda81f8e09ad0bcb", size = 91892, upload-time = "2026-11-14T10:06:34.922Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/00/0d3b104e1c1eb59998f11568dfde7b71fe5ddcb828e14753c226dc79f0b4/dbterd-1.38.2-py3-none-any.whl", hash = "sha256:09f36d28fb21a00a61a4713d3a93ec4be7aa32aee597aedf58e229ad28383e2b", size = 111138, upload-time = "2026-12-31T01:35:59.011Z" },
+]
+
+[[package]]
+name = "dbterd"
+version = "1.39.0"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.11'",
+]
+dependencies = [
+    { name = "artifact-parser", marker = "python_full_version >= '3.11'" },
+    { name = "click", marker = "python_full_version >= '3.11'" },
+    { name = "pyyaml", marker = "python_full_version >= '3.11'" },
+    { name = "requests", marker = "python_full_version >= '3.11'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/4b/4d/b069d15d3ff23bc4bea571587ca6a464e23acba4988da2f6993d3e1f72c4/dbterd-1.39.0.tar.gz", hash = "sha256:d62d1b2934ec9ac787e2deb893b8fe7469f8860ec6ad41d8bbd12d0a0af2c141", size = 87348, upload-time = "2026-12-31T01:58:13.755Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0e/4b/96083a2eef613f14b24d37f407968570764918fc0510caeab79217ba7160/dbterd-1.39.0-py3-none-any.whl", hash = "sha256:1aecb51385b5f690872e6daa8c2fe1e7c9548a3366e98259794237c452dbf1b9", size = 110675, upload-time = "2026-12-31T01:58:12.245Z" },
 ]
 
 [[package]]

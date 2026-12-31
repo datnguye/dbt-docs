@@ -75,6 +75,12 @@ def test_every_folder_note_is_listed_in_its_index(repo, folder):
     assert f"{folder}/lost.md is not listed" in repo_check.problems(repo)[0]
 
 
+def test_the_type_must_be_a_property_not_body_text(repo):
+    body = "---\ntags: [a]\n---\ntype: note\n"
+    (repo / "docs/agentic/spec.md").write_text(body, encoding="utf-8")
+    assert "starts without a `type`" in repo_check.problems(repo)[0]
+
+
 def test_notes_need_properties_and_working_links(repo):
     _note(repo, "patterns.md", "[gone](patterns/gone.md)")
     (repo / "docs/agentic/spec.md").write_text("# Spec", encoding="utf-8")

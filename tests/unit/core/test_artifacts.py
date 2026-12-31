@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -94,6 +96,7 @@ def test_load_artifacts_names_a_missing_manifest(tmp_path):
         "{bad",
         "{}",
         "[]",
+        '{"metadata": {"dbt_schema_version": null}}',
         '{"metadata": {"dbt_schema_version": "https://schemas.getdbt.com/dbt/manifest/v12.json"}}',
     ],
 )
@@ -103,4 +106,13 @@ def test_load_artifacts_names_an_unreadable_artifact(monkeypatch, tmp_path, name
         (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
     (tmp_path / f"{name}.json").write_text(body, encoding="utf-8")
     with pytest.raises(ArtifactError, match=rf"Could not read .*{name}\.json"):
+        artifacts.load_artifacts(str(tmp_path))
+
+
+def test_load_artifacts_names_the_invalid_field(tmp_path):
+    source = Path(__file__).parents[2] / "fixtures/jaffle_shop/manifest.json"
+    manifest = json.loads(source.read_text(encoding="utf-8"))
+    manifest["nodes"]["model.jaffle_shop.orders"]["created_at"] = "soon"
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ArtifactError, match=r"model\.jaffle_shop\.orders.*valid number"):
         artifacts.load_artifacts(str(tmp_path))
