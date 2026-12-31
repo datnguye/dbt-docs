@@ -1,10 +1,14 @@
+---
+type: practice
+tags: [practice]
+---
 # Code practices
 
 What a change to `dbdocs/`, `frontend/src/` or `.claude/hooks/` must get right. `code-reviewer` walks every item in order and cites its number. A review finding that teaches something new becomes an item here.
 
 ## Shape
 
-1. **Extend the established pattern.** [patterns.md](patterns.md) has them all; a change that adds or removes one updates it. The cited symbol is authoritative, line numbers drift.
+1. **Extend the established pattern.** [The patterns](../patterns.md) has them all; a change that adds or removes one updates it. The cited symbol is authoritative, line numbers drift.
 2. **Layers hold.** `core → extract → site`, with `sources/` wrapping `site/`; nothing imports upward. In the shell, `ui → service → data`: `service` never touches the DOM, only `ui` does.
 3. **Python style.** One class per file (exceptions may share one), nothing nested, imports at the top and absolute, public names only across modules.
 4. **No inline comments.** A name explains itself; the why goes in a docstring or `patterns.md`. What remains describes the present, never the history.

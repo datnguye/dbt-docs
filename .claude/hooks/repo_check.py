@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contract hygiene: proposal names, the decision index and retired terms.
+"""Vault hygiene: note properties, links, indexes, proposal names and retired terms.
 
 A PostToolUse hook (``--hook``, only after an edit under docs/agentic/) or a CLI.
 """
@@ -8,37 +8,69 @@ import re
 import sys
 from pathlib import Path
 
-from hook_input import read_hook_input
+from hook_input import tool_field
 
 ROOT = Path(__file__).resolve().parents[2]
-PROPOSAL_NAME = re.compile(r"^(0000-template|\d{8}-[0-9a-f]{4}-[a-z0-9-]+)\.md$")
-SCANNED = ("dbdocs", "frontend/src", "docs/site/nav")
+PROPOSAL_NAME = re.compile(r"^\d{8}-[0-9a-f]{4}-[a-z0-9-]+\.md$")
+VAULT = "docs/agentic"
+INDEXES = {
+    "decisions": "decisions.md",
+    "patterns": "patterns.md",
+    "knowledge": "knowledge.md",
+    "practices": "index.md",
+}
+PROPERTIES = re.compile(r"\A---\n(?:.*\n)*?type: \S")
+NOTE_LINK = re.compile(r"\]\((?!\w+:)([^)#\s]+\.md)(?:#[^)\s]*)?\)")
+SCANNED = (
+    "dbdocs",
+    "frontend/src",
+    "docs/site/nav",
+    "docs/site/index.md",
+    "README.md",
+    ".claude",
+)
 SCANNED_TYPES = (".py", ".js", ".ts", ".tsx", ".html", ".css", ".md")
 SKIPPED = ("vendor", "graph", "node_modules")
 
 
 def proposal_problems(root: Path) -> "list[str]":
-    names = sorted(p.name for p in (root / "docs/agentic/proposals").glob("*.md"))
+    names = sorted(p.name for p in (root / VAULT / "proposals").glob("*.md"))
     return [
-        f"docs/agentic/proposals/{name}: name it <YYYYMMDD>-<4 hex>-<slug>.md"
+        f"{VAULT}/proposals/{name}: name it <YYYYMMDD>-<4 hex>-<slug>.md"
         for name in names
         if not PROPOSAL_NAME.match(name)
     ]
 
 
-def decision_problems(root: Path) -> "list[str]":
-    folder = root / "docs/agentic/decisions"
-    index = (folder / "README.md").read_text(encoding="utf-8")
+def index_problems(root: Path) -> "list[str]":
+    vault = root / VAULT
     return [
-        f"docs/agentic/decisions/{path.name} is not listed in README.md"
-        for path in sorted(folder.glob("[0-9]*.md"))
-        if path.name not in index
+        f"{VAULT}/{folder}/{path.name} is not listed in {index}"
+        for folder, index in INDEXES.items()
+        for path in sorted((vault / folder).glob("*.md"))
+        if f"({folder}/{path.name}" not in (vault / index).read_text(encoding="utf-8")
     ]
+
+
+def note_problems(root: Path) -> "list[str]":
+    """Notes without properties, and links to notes that don't exist. Templates are exempt."""
+    vault = root / VAULT
+    found = []
+    for path in sorted(vault.rglob("*.md")):
+        if path.parent.name == "templates":
+            continue
+        name = path.relative_to(root).as_posix()
+        text = path.read_text(encoding="utf-8")
+        if not PROPERTIES.match(text):
+            found.append(f"{name}: starts without a `type` property")
+        links = NOTE_LINK.findall(text)
+        found += [f"{name}: broken link {x}" for x in links if not (path.parent / x).is_file()]
+    return found
 
 
 def retired_terms(root: Path) -> "list[str]":
     """The first column of the ontology's Retired terms table."""
-    ontology = (root / "docs/agentic/ontology.md").read_text(encoding="utf-8")
+    ontology = (root / VAULT / "ontology.md").read_text(encoding="utf-8")
     _, _, section = ontology.partition("## Retired terms")
     rows = [line for line in section.splitlines() if line.startswith("|")][2:]
     return [row.split("|")[1].strip(" `") for row in rows]
@@ -50,7 +82,9 @@ def term_problems(root: Path) -> "list[str]":
         return []
     pattern = re.compile(rf"\b({'|'.join(map(re.escape, terms))})\b", re.IGNORECASE)
     found = []
-    for path in sorted(p for folder in SCANNED for p in (root / folder).rglob("*")):
+    scanned = [root / name for name in SCANNED]
+    files = {p for start in scanned for p in (start, *start.rglob("*")) if p.is_file()}
+    for path in sorted(files):
         relative = path.relative_to(root)
         if path.suffix not in SCANNED_TYPES or any(part in SKIPPED for part in relative.parts):
             continue
@@ -62,15 +96,17 @@ def term_problems(root: Path) -> "list[str]":
 
 
 def problems(root: Path) -> "list[str]":
-    return proposal_problems(root) + decision_problems(root) + term_problems(root)
+    return (
+        proposal_problems(root) + index_problems(root) + note_problems(root) + term_problems(root)
+    )
 
 
 def main(argv: "list[str]", stdin: str, root: Path = ROOT) -> int:
     """0 when clean; 2 shows the hook's message to Claude Code, 1 fails the CLI."""
     hook = "--hook" in argv
     if hook:
-        edited = read_hook_input(stdin).get("tool_input", {}).get("file_path", "")
-        if "docs/agentic/" not in Path(edited).as_posix():
+        edited = tool_field(stdin, "file_path")
+        if f"{VAULT}/" not in Path(edited).as_posix():
             return 0
     found = problems(root)
     for problem in found:

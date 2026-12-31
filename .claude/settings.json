@@ -68,7 +68,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/spec_guard.py\" --hook --base origin/main"
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/spec_guard.py\" --hook"
           }
         ]
       }

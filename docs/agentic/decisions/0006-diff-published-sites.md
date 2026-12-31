@@ -1,7 +1,10 @@
+---
+type: decision
+status: Accepted
+date: 2026-12-31
+tags: [decision]
+---
 # 0006. Compare published sites, not git revisions
-
-- Status: Accepted
-- Date: 2026-12-31
 
 ## Context
 

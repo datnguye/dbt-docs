@@ -12,7 +12,9 @@ def _fake_git(outputs, *args):
 
 
 def _status(*paths):
-    return partial(_fake_git, {"status": "".join(f"?? {p}\n" for p in paths)})
+    return partial(
+        _fake_git, {"status": "".join(f"?? {p}\0" for p in paths), "merge-base": "abc\n"}
+    )
 
 
 @pytest.mark.parametrize(
@@ -39,13 +41,13 @@ def test_tests_only_does_not_ask_for_a_contract_change():
     assert len(spec_guard.problems({CODE}, tests_only=True)) == 1
 
 
-def test_changed_files_reads_renames_and_everything_since_the_fork():
+def test_changed_files_are_the_working_tree_and_everything_since_the_fork():
     git = partial(
         _fake_git,
         {
-            "status": f"R  old.py -> {CODE}\n M {TEST}\n",
+            "status": f"D  {CODE}\0 M {TEST}\0",
             "merge-base": "abc\n",
-            "diff": f"{SPEC}\n",
+            "diff": f"{SPEC}\0",
         },
     )
     assert spec_guard.changed_files("main", git) == {CODE, TEST, SPEC}
@@ -63,6 +65,12 @@ def test_changed_files_reads_renames_and_everything_since_the_fork():
 def test_main(argv, paths, code, capsys):
     assert spec_guard.main(argv, "{}", _status(*paths)) == code
     assert bool(capsys.readouterr().err) == bool(code)
+
+
+def test_an_unknown_base_fails_the_cli_but_not_the_hook(capsys):
+    assert spec_guard.main(["--base", "gone"], "", partial(_fake_git, {})) == 1
+    assert "gone" in capsys.readouterr().err
+    assert spec_guard.main(["--hook", "--base", "gone"], "{}", partial(_fake_git, {})) == 0
 
 
 def test_the_stop_hook_never_blocks_twice():

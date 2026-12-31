@@ -1,7 +1,12 @@
+---
+type: decision
+status: Accepted
+date: 2026-12-31
+tags: [decision]
+---
 # 0005. Read the info schema by staging ordinary artifacts
 
-- Status: Accepted
-- Date: 2026-12-31 (recorded; the decision is older)
+> Recorded after the fact; the decision is older.
 
 ## Context
 

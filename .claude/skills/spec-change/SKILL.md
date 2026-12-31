@@ -7,9 +7,9 @@ description: Turn a request into an accepted contract change before any code - a
 
 No code in this skill. The output is a contract someone else could build from.
 
-1. **Read** `docs/agentic/spec.md`, `docs/agentic/ontology.md` and `docs/agentic/decisions/README.md`. Find what the request touches.
+1. **Read** `docs/agentic/spec.md`, `docs/agentic/ontology.md` and `docs/agentic/decisions.md`. Find what the request touches.
 2. **Verify facts.** Anything about dbt, dbterd, sqlglot, artifact-parser or a file format is checked on a fixture (`tests/fixtures/`), the installed package or its docs (context7), never from memory. Note how.
-3. **Write the proposal:** copy `docs/agentic/proposals/0000-template.md` to `docs/agentic/proposals/$(date +%Y%m%d)-$(openssl rand -hex 2)-<slug>.md`. "Out of scope" is not optional.
+3. **Write the proposal:** copy `docs/agentic/templates/proposal.md` to `docs/agentic/proposals/$(date +%Y%m%d)-$(openssl rand -hex 2)-<slug>.md`. "Out of scope" is not optional.
 4. **Change the spec:** behaviour a person or a program can observe. No tasks, no TODOs. Mark a line *(not built yet)* until its code lands.
 5. **Ontology:** add new concepts. A renamed one moves its old name to **Retired terms**.
 6. **Decision:** when the change contradicts one or makes an architectural choice, add a record and list it in the index.

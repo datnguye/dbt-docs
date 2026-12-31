@@ -67,4 +67,4 @@ never sinks the whole `generate`. The run reports how many models were skipped.
 
 The package layout and the load-bearing design patterns are documented in the
 repo: [`CLAUDE.md`](https://github.com/datnguye/dbt-docs/blob/main/CLAUDE.md) and
-[`docs/agentic/practices/patterns.md`](https://github.com/datnguye/dbt-docs/blob/main/docs/agentic/practices/patterns.md).
+[`docs/agentic/patterns.md`](https://github.com/datnguye/dbt-docs/blob/main/docs/agentic/patterns.md).

@@ -1,3 +1,7 @@
+---
+type: ontology
+tags: [contract]
+---
 # Ontology
 
 One vocabulary for the spec, the code, the docs and the site. People read the Term, code uses the Identifier. If a word isn't here, it isn't a concept yet: propose it first.
@@ -27,7 +31,7 @@ One vocabulary for the spec, the code, the docs and the site. People read the Te
 
 ## Retired terms
 
-`repo_check.py` keeps these out of the code, the docs and the site.
+`repo_check.py` keeps these out of the product's code, the README, the published docs and `.claude/`.
 
 | Retired | Use |
 |---|---|
