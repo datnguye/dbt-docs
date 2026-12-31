@@ -91,8 +91,12 @@ def generate(config: DbDocsConfig, output_dir, dialect, run_results, info_schema
 @click.pass_obj
 def serve(config: DbDocsConfig, port):
     """Serve the generated site locally (static http server)."""
-    handler = functools.partial(SimpleHTTPRequestHandler, directory=config.output_path)
-    click.echo(f"Serving {config.output_path} at http://127.0.0.1:{port} (Ctrl-C to stop)")
+    try:
+        directory = config.output_path
+    except DbDocsError as exc:
+        raise click.ClickException(str(exc)) from exc
+    handler = functools.partial(SimpleHTTPRequestHandler, directory=directory)
+    click.echo(f"Serving {directory} at http://127.0.0.1:{port} (Ctrl-C to stop)")
     socketserver.ThreadingTCPServer.allow_reuse_address = True
     socketserver.ThreadingTCPServer.request_queue_size = 128
     with socketserver.ThreadingTCPServer(("127.0.0.1", port), handler) as httpd:

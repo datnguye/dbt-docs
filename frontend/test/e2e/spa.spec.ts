@@ -872,3 +872,12 @@ test.describe("mobile", () => {
     await expect(page.locator("#search")).toBeFocused();
   });
 });
+
+for (const route of ["dag", "overview"]) {
+  test(`the schema filter on #/${route} leaves room for its arrow`, async ({ page }) => {
+    await page.goto(`index.html#/${route}`);
+    const select = page.getByLabel("Filter by schema");
+    await expect(select).toHaveCSS("appearance", "none");
+    await expect(select).toHaveCSS("padding-right", "26px");
+  });
+}

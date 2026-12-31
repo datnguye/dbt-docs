@@ -90,21 +90,16 @@ export function buildDagFlow(data: DbdocsData, keepIds?: Set<string>): FlowResul
  * the whole graph. `maxDepth = Infinity` walks the full closure.
  */
 export function neighborhood(data: DbdocsData, focus: string, maxDepth = 2): Set<string> {
-  const keep = new Set<string>([focus]);
-  const parents = data.lineage?.parents ?? {};
-  const children = data.lineage?.children ?? {};
-  const walk = (id: string, map: Record<string, string[]>, depth: number) => {
-    if (depth >= maxDepth) return;
-    for (const next of map[id] ?? []) {
-      if (!keep.has(next)) {
-        keep.add(next);
-        walk(next, map, depth + 1);
-      }
+  const reach = (map: Record<string, string[]>) => {
+    const seen = new Set<string>([focus]);
+    let hop = [focus];
+    for (let depth = 0; depth < maxDepth && hop.length; depth++) {
+      hop = [...new Set(hop.flatMap((id) => map[id] ?? []))].filter((id) => !seen.has(id));
+      hop.forEach((id) => seen.add(id));
     }
+    return seen;
   };
-  walk(focus, parents, 0);
-  walk(focus, children, 0);
-  return keep;
+  return new Set([...reach(data.lineage?.parents ?? {}), ...reach(data.lineage?.children ?? {})]);
 }
 
 /**

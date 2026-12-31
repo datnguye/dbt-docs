@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
+from dbdocs.core.exceptions import DbDocsConfigError
 from dbdocs.extract import erd as erd_mod
 from dbdocs.site.api_schema import SCHEMA_FILES
 from dbdocs.site.builder import _UNSAFE_ID_CHARS, ReportBuilder, _invert_column_lineage
@@ -255,6 +256,12 @@ def test_build_erd_data_empty_relationships():
             return json.dumps({"nodes": [], "edges": []})
 
     assert erd_mod.build_erd_data(_Empty()) == {"nodes": [], "edges": []}
+
+
+def test_build_erd_data_names_an_unknown_algorithm():
+    erd = erd_mod.build_erd({"algo": "nope"}, "tests/fixtures/jaffle_shop")
+    with pytest.raises(DbDocsConfigError, match="`dbterd:` block .*'nope' not registered"):
+        erd_mod.build_erd_data(erd)
 
 
 def test_backfill_fk_flags_skips_dangling_edge_and_empty_from_columns():
