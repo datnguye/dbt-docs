@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 from dbdocs.core.config import DbDocsConfig
+from dbdocs.extract.erd import build_erd, build_erd_data
 from dbdocs.site.builder import ReportBuilder
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -136,3 +137,15 @@ def test_demo_config_generates_a_valid_site(tmp_path, monkeypatch):
     assert health["testResults"]["summary"]["total"] == 32
     assert health["testResults"]["categories"]["referential"]
     assert health["testResults"]["categories"]["unit"]
+
+
+def test_a_singular_test_named_like_a_relationship_keeps_the_erd(jaffle_project):
+    path = jaffle_project / "target" / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    nodes = manifest["nodes"]
+    generic = next(node for name, node in nodes.items() if name.startswith("test."))
+    singular = {k: v for k, v in generic.items() if k != "test_metadata"}
+    nodes["test.jaffle_shop.assert_relationship"] = singular
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    erd = build_erd_data(build_erd(artifacts_dir=str(path.parent)))
+    assert len(erd["edges"]) == 3
