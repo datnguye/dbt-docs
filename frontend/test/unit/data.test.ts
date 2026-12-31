@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDagFlow, neighborhood } from "@/lib/data";
+import { buildDagFlow, neighborhood, resolveFocus } from "@/lib/data";
 import type { DbdocsData } from "@/lib/types";
 
 const DATA: DbdocsData = {
@@ -68,5 +68,29 @@ describe("neighborhood", () => {
     // From model.s.b, depth 1 reaches its parent model.s.a but not the
     // grandparent source.s.r two hops up.
     expect(neighborhood(DATA, "model.s.b", 1)).toEqual(new Set(["model.s.b", "model.s.a"]));
+  });
+});
+
+describe("resolveFocus", () => {
+  const shared: DbdocsData = {
+    ...DATA,
+    nodes: {
+      "metric.s.orders": { id: "metric.s.orders", label: "orders", resource_type: "metric", database: "", schema: "" },
+      "model.s.orders": { id: "model.s.orders", label: "orders", resource_type: "model", database: "db", schema: "mart" },
+    },
+  };
+
+  it("prefers the catalog node when a label is shared across resource types", () => {
+    expect(resolveFocus(shared, "orders")).toBe("model.s.orders");
+    expect(resolveFocus(shared, "ord")).toBe("model.s.orders");
+  });
+
+  it("honours an exact id over a shared label", () => {
+    expect(resolveFocus(shared, "metric.s.orders")).toBe("metric.s.orders");
+  });
+
+  it("returns null for a blank or unmatched query", () => {
+    expect(resolveFocus(shared, "  ")).toBeNull();
+    expect(resolveFocus(shared, "zzz")).toBeNull();
   });
 });

@@ -30,7 +30,7 @@ Closes #
 <!-- The exact commands a reviewer runs to see this working. -->
 
 ```bash
-task generate && task serve   # then open ...
+task demo:docs   # then open http://127.0.0.1:8000/demo/latest/
 ```
 
 ## Checklist

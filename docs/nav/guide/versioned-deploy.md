@@ -7,7 +7,7 @@ just a directory layout any static host serves as-is, and the SPA reads a
 ## The layout
 
 ```
-site/
+target/site/             # your output_dir
   versions.json          # [{version, title, aliases}]
   1.2/index.html         # one generated site per version
   1.1/index.html
@@ -20,8 +20,8 @@ site/
 dbdocs deploy --version 1.2 --alias latest
 ```
 
-This generates the site into `site/1.2/`, updates `site/versions.json`, and —
-because `--alias latest` was given — copies the build into `site/latest/`. An
+This generates the site into `target/site/1.2/`, updates `target/site/versions.json`, and —
+because `--alias latest` was given — copies the build into `target/site/latest/`. An
 alias is *moving*: deploying `1.3 --alias latest` shifts `latest` off `1.2` and
 onto `1.3` automatically.
 

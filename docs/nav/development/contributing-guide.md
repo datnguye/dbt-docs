@@ -31,9 +31,7 @@ task git-hooks
 | Format + autofix                  | `task format`    |
 | Lint (format-check + ruff)        | `task lint`      |
 | Run tests at 100% coverage        | `task test`      |
-| Build the self-contained site     | `task generate`  |
-| Serve the generated site locally  | `task serve`     |
-| Deploy a versioned build          | `task deploy`    |
+| Preview the docs + demo site      | `task demo:docs` |
 
 ## Code standards
 
@@ -65,6 +63,18 @@ task frontend:test        # vitest
 
 `dbdocs generate` stays pure-Python and build-step-free — it just copies that
 prebuilt bundle.
+
+## Re-recording the demo GIF
+
+Changed how the site looks? The GIF on the home page and README is scripted, so
+nobody has to practise their mouse work:
+
+```bash
+docs/scripts/record-gif/record-demo.sh   # needs ffmpeg + task frontend:e2e:install
+```
+
+It builds the jaffle_shop demo from the test fixtures, drives it with Playwright
+(`demo.mjs` is the storyboard), and writes `docs/assets/img/demo.gif`.
 
 ## Agentic tooling
 

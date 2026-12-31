@@ -94,8 +94,8 @@ against what `generate` actually writes.
 
 ```bash
 # Validate a node document with check-jsonschema (pipx install check-jsonschema)
-check-jsonschema --schemafile site/api/v1/schema/node.schema.json \
-  site/api/v1/nodes/model.jaffle_shop.orders.json
+check-jsonschema --schemafile target/site/api/v1/schema/node.schema.json \
+  target/site/api/v1/nodes/model.jaffle_shop.orders.json
 ```
 
 ## Determinism

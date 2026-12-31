@@ -431,6 +431,16 @@ test.describe("deep-link URL state (B1 + B2)", () => {
     }).toPass({ timeout: 3000 });
   });
 
+  for (const id of ["model.jaffle_shop.orders", "metric.jaffle_shop.orders"]) {
+    test(`a DAG deep link focuses ${id} even though its label is shared`, async ({ page }) => {
+      await page.goto("index.html#/dag?focus=" + encodeURIComponent(id));
+      await expect(page.locator(`.react-flow__node[data-id="${id}"]`)).toBeVisible();
+      const upstream = page.locator('.react-flow__node[data-id="model.jaffle_shop.stg_orders"]');
+      await expect(upstream).toHaveCount(id.startsWith("model.") ? 1 : 0);
+      expect(await page.evaluate(() => location.hash)).toContain("focus=" + encodeURIComponent(id));
+    });
+  }
+
   test("selecting the schema filter writes schema= into location.hash", async ({ page }) => {
     await page.goto("index.html#/dag");
     const schemaSelect = page.locator(".dbd-toolbar select").first();

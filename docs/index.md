@@ -11,35 +11,23 @@ Turn your dbt artifacts into a docs site: a browsable catalog, an entity-relatio
 [:rocket: Try the live demo](/latest/demo/latest/){ .md-button .md-button--primary target="_blank" }
 [Quickstart](./nav/guide/quickstart.md){ .md-button }
 
-The demo is a real dbdocs site built from the
-[jaffle_shop](https://github.com/dbt-labs/jaffle_shop) dbt project — poke around
-the catalog, the lineage DAG, the ERD, and column-level lineage.
-
 <a href="/latest/demo/latest/" target="_blank">
-  <img src="assets/img/demo-catalog.png" alt="The dbdocs catalog overview, with project counts and the entity-relationship diagram" loading="lazy">
+  <img src="assets/img/demo.gif" alt="dbdocs in 25 seconds: search for a column, follow its downstream impact, then browse the lineage DAG, ERD and Health Check">
 </a>
-<p align="center"><em>The catalog overview — project counts and the entity-relationship diagram, grouped by database and schema.</em></p>
+<p align="center"><em>Search for a column, see what depends on it, then wander through the lineage DAG, the ERD, and the Health Check.</em></p>
 
-<a href="/latest/demo/latest/#/dag" target="_blank">
-  <img src="assets/img/demo-model-dag.png" alt="The interactive lineage DAG in dbdocs" loading="lazy">
-</a>
-<p align="center"><em>The interactive lineage DAG — pan, zoom, filter, and deep-link to any node.</em></p>
-
-<a href="/latest/demo/latest/#/node/model.jaffle_shop.orders" target="_blank">
-  <img src="assets/img/demo-model-page.png" alt="A dbdocs model page showing the column table with upstream column-level lineage" loading="lazy">
-</a>
-<p align="center"><em>Per-model detail — every column with its type, description, and <strong>upstream column-level lineage</strong> traced from compiled SQL.</em></p>
-
-<a href="/latest/demo/latest/#/health" target="_blank">
-  <img src="assets/img/demo-health.png" alt="The dbdocs Health Check page scoring six dbt-project-evaluator dimensions" loading="lazy">
-</a>
-<p align="center"><em>Project <strong>Health Check</strong> — a scorecard across the six <a href="https://github.com/dbt-labs/dbt-project-evaluator">dbt-project-evaluator</a> dimensions, derived straight from your dbt artifacts.</em></p>
+The demo is a real dbdocs site built from the
+[jaffle_shop](https://github.com/dbt-labs/jaffle-shop) dbt project. Jump straight
+to the part you care about: the [lineage DAG](/latest/demo/latest/#/dag){ target="_blank" },
+a [model page](/latest/demo/latest/#/node/model.jaffle_shop.orders){ target="_blank" } with
+column-level lineage, the [ERD](/latest/demo/latest/#/erd){ target="_blank" }, or the
+[Health Check](/latest/demo/latest/#/health){ target="_blank" }.
 
 ---
 
 ## What you get
 
-dbt's built-in docs stop short of telling you *which upstream column fed this downstream column*, *which tables relate to each other*, or *what changed between builds*. dbdocs fills those gaps — no documentation framework or separate ERD tool to install.
+dbt's built-in docs stop short of telling you *which upstream column fed this downstream column*, *what breaks if you change it*, or *which tables relate to each other*. dbdocs fills those gaps — no documentation framework or separate ERD tool to install.
 
 - **ERD + column-level lineage** — table relationships ([dbterd](https://github.com/datnguye/dbterd)) and column lineage from compiled SQL ([sqlglot](https://github.com/tobymao/sqlglot)).
 - **Column impact analysis** — downstream dependents for any column.
@@ -49,8 +37,9 @@ dbt's built-in docs stop short of telling you *which upstream column fed this do
 - **Fail-soft** — an unparseable model is skipped, not fatal.
 - **Project Health Check** across the six [dbt-project-evaluator](https://dbt-labs.github.io/dbt-project-evaluator/) dimensions.
 - **Versioned deploys** with a built-in version switcher, no plugins.
-- **Full-text search** across names, columns, descriptions, tags, and SQL at the client-side, no backend.
+- **Full-text search** across names, columns, descriptions, tags, and SQL — client-side, no backend — plus a <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> command palette.
 - **Static REST API** (`api/v1/`) — addressable JSON for every node, lineage, and health, for headless / agent consumption.
+- **dbt Semantic Layer included** — metrics, semantic models, and saved queries get their own pages, linked to the models behind them.
 - **Dark / light theme.**
 
 ---
@@ -86,7 +75,7 @@ dbt docs generate           # writes target/manifest.json + target/catalog.json
 Then generate, serve, and open the site:
 
 ```bash
-dbdocs generate             # builds ./site/ with index.html + dbdocs-data.json.gz
+dbdocs generate             # builds target/site/ with index.html + dbdocs-data.json.gz
 dbdocs serve                # static http server on http://127.0.0.1:8000
 ```
 

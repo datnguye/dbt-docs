@@ -32,7 +32,7 @@ dbdocs generate --info-schema
 |----------------------|--------------------------------------------------------|
 | `-o, --output-dir`   | Where to write the site (overrides config).            |
 | `--dialect`          | SQL dialect for column lineage (overrides `adapter_type`). |
-| `--run-results`      | Path to `run_results.json` for the Health Check (default `<target_dir>/run_results.json`). Absent or unparseable, the Health Check is silently skipped. |
+| `--run-results`      | Path to `run_results.json` for the Health Check (default `<target_dir>/run_results.json`). Absent or unparseable, the per-test results are skipped with a warning; the rest of the Health Check comes from the manifest. |
 | `--info-schema / --no-info-schema` | Read dbt 2.0's parquet information schema as the base, with any JSON artifacts as enrichment (default off). Needs `pip install "dbdocs[info-schema]"` and a dbt run with `--generate-info-schema`. |
 | `--info-schema-dir`  | The info-schema directory (default `<target_dir>/info_schema/v1`). |
 

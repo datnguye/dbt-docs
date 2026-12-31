@@ -8,9 +8,9 @@ compressed data payload the page fetches at load time.
 
 ```
 dbt artifacts  ──▶  extract  ──▶  one data dict  ──▶  external gzip payload
-manifest.json       nodes          metadata            site/index.html (shell)
-catalog.json        erd            nodes               site/dbdocs-data.json.gz
-run_results.json    graph          lineage             site/api/v1/ (REST tree)
+manifest.json       nodes          metadata            index.html (shell)
+catalog.json        erd            nodes               dbdocs-data.json.gz
+run_results.json    graph          lineage             api/v1/ (REST tree)
                     column_lineage  columnLineage
                     health          erd
                                     tree.byDatabase
@@ -50,7 +50,7 @@ opened straight off the filesystem. `dbdocs serve` handles that locally
 ## A static REST API for headless consumers
 
 Alongside the SPA, `generate` writes an addressable JSON API tree under
-`site/api/v1/` from the **same** data dict — one file per node, plus lineage,
+`<output_dir>/api/v1/` from the **same** data dict — one file per node, plus lineage,
 health, column-lineage, and JSON Schema. AI agents and MCP servers can fetch it
 without parsing any HTML. See the [REST API](./rest-api.md) guide.
 

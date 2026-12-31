@@ -26,6 +26,8 @@ These keys control what's displayed in the generated site's header and footer.
 | `show_about`          | `true`                           | Show the pinned **About** link in the footer (routes to the `#/about` page). Set `false` to hide it. |
 | `about_links`         | `[]`                             | Extra links rendered as CTA buttons on the About page. Each entry is a `{label, href}` pair. |
 | `readme`              | `README.md`                      | Markdown file rendered on the overview, after the ERD. Set empty to omit; a missing file or a path that escapes the project directory is silently skipped. |
+| `logo`                | bundled mark                     | Path to a custom header logo, copied into the site. Same fail-soft handling as `readme`. |
+| `favicon`             | bundled icon                     | Path to a custom browser favicon. Same fail-soft handling as `readme`. |
 
 ## Build control
 
@@ -37,6 +39,7 @@ These keys control the generate/deploy pipeline rather than display.
 | `output_dir`      | `target/site` | Where the generated site is written.                             |
 | `dialect`         | adapter type  | SQL dialect override for column-level lineage parsing. Omit to derive from the artifact's `adapter_type` (snowflake, bigquery, postgres, …). |
 | `default_version` | `latest`      | Alias the version switcher lands on.                             |
+| `run_results`     | `<target_dir>/run_results.json` | Where per-test results are read from. Same as `--run-results`. |
 | `info_schema`     | `false`       | Read dbt 2.0's parquet information schema as the base, with any JSON artifacts in `target_dir` as enrichment. Same as `--info-schema`; needs `pip install "dbdocs[info-schema]"`. Walkthrough: [dbt 2.0 & Info Schema](./dbt-2-info-schema.md). |
 | `info_schema_dir` | `<target_dir>/info_schema/v1` | Where the parquet files live. Same as `--info-schema-dir`. |
 
@@ -66,6 +69,30 @@ dbterd:
     - wildcard:model.my_project.mart_*
 ```
 
+## Health Check rules
+
+The Health Check runs the six
+[dbt-project-evaluator](https://dbt-labs.github.io/dbt-project-evaluator/)
+dimensions with its default thresholds. If your project has made peace with a
+particular rule, say so under `health:`:
+
+```yaml
+health:
+  thresholds:
+    model_fanout: 5               # default 3: more direct model children is flagged
+    too_many_joins: 10            # default 7: this many upstream dependencies is flagged
+    chained_view_dependencies: 6  # default 4: a view chain this deep is flagged
+    documentation_coverage: 80    # default 100: a lower % of documented models is flagged
+  disable: [root_models]          # skip individual rules
+  disable_dimensions: [governance]  # skip whole dimensions
+  rules_module: my_project.dbdocs_health_rules  # load your own rules
+```
+
+A `rules_module` registers its rules with `register_rule("<dimension>", fn)` at
+import time; installed packages can ship rules through the `dbdocs.health_rules`
+entry-point group. Every built-in rule name is listed in
+[`dbdocs.yml.example`](https://github.com/datnguye/dbt-docs/blob/main/dbdocs.yml.example).
+
 ## Full example
 
 ```yaml
@@ -93,6 +120,10 @@ show_about: true
 #     href: "https://github.com/sponsors/datnguye"
 #   - label: "Request a feature"
 #     href: "https://www.linkedin.com/in/datnguye/"
+
+# Custom header logo and favicon. Omit to keep the bundled defaults.
+# logo: assets/my-logo.svg
+# favicon: assets/my-favicon.png
 
 # Project README rendered on the overview, after the ERD. Empty to omit.
 readme: README.md

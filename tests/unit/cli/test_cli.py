@@ -119,6 +119,7 @@ def test_serve_command(monkeypatch):
     assert result.exit_code == 0
     assert served["addr"] == ("127.0.0.1", 9001)
     assert served["served"] is True
+    assert _FakeServer.request_queue_size == 128
 
 
 def test_serve_suppresses_version_banner(monkeypatch):
