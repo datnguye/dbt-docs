@@ -75,7 +75,9 @@ dbt-docs/
 ├── tests/                        # pytest, mirrors the package under tests/unit/
 ├── pyproject.toml                # uv + hatchling, ruff, 100% coverage gate
 ├── Taskfile.yml                  # task runner (wraps the uv commands)
-├── docs/agentic/                 # the contract: spec, ontology, decisions, practices
+├── docs/
+│   ├── agentic/                  # the contract: spec, ontology, decisions, practices
+│   └── site/                     # the project's own docs site: pages, demo configs, scripts
 └── .claude/                      # agents, skills, commands, hooks
 ```
 
@@ -120,20 +122,20 @@ Two distinct "docs" live here — don't conflate them:
 - **The product** is the SPA `dbdocs generate` emits (no mkdocs, no mike — see
   the design patterns below). It builds into `site/`.
 - **The project's own documentation** at `dbdocs.datnguye.me` is a
-  **mkdocs-material + mike** site under `docs/` (`mkdocs.yml`), published to the
+  **mkdocs-material + mike** site under `docs/site/` (`mkdocs.yml`), published to the
   `gh-pages` branch by `.github/workflows/publish-docs.yml`. It builds into
   `site-docs/`. The "no mkdocs" rule is about the *product*, not this repo's docs.
 - **A live demo** is `dbdocs deploy`'d (not `generate`'d) from the committed
-  `tests/fixtures/jaffle_shop` artifacts via `docs/dbdocs-demo.yml` into
-  `docs/demo/` (gitignored) — a versioned tree (`<version>/`, `latest/`,
+  `tests/fixtures/jaffle_shop` artifacts via `docs/site/dbdocs-demo.yml` into
+  `docs/site/demo/` (gitignored) — a versioned tree (`<version>/`, `latest/`,
   `versions.json`) so the demo SPA renders its own version switcher. `mike` then
   nests the whole docs build under its version alias, so the demo lands at
   **`/latest/demo/latest/`** — links point there. Locally (`mkdocs serve`, no
   mike prefix) it's at `/demo/latest/`.
 - **A large dbt 2.0 demo** (The Tuva Project, read from parquet only) is deployed the
-  same way via `docs/tuva-demo.yml` into `docs/demo-tuva/`, at
+  same way via `docs/site/tuva-demo.yml` into `docs/site/demo-tuva/`, at
   **`/latest/demo-tuva/latest/`**. Its artifacts are committed in
-  `tests/fixtures/tuva/`; `docs/scripts/tuva-demo/build-artifacts.sh` rebuilds them.
+  `tests/fixtures/tuva/`; `docs/site/scripts/tuva-demo/build-artifacts.sh` rebuilds them.
 
 ### CI/CD
 

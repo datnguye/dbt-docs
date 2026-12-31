@@ -27,7 +27,7 @@ def _status(*paths):
         (["frontend/src/lib/a.ts"], 2),
         (["action.yml"], 2),
         (["dbdocs/site/bundle/assets/graph/index.js"], 0),
-        (["docs/nav/guide/search.md", "uv.lock"], 0),
+        (["docs/site/nav/guide/search.md", "uv.lock"], 0),
     ],
 )
 def test_problems(files, count):

@@ -41,8 +41,8 @@ tasks:
   frontend:shots:
     desc: Screenshot every page of both demos (themes x widths) into temp/shots/ and list layout problems.
     cmds:
-      - uv run dbdocs -c docs/dbdocs-demo.yml deploy --version 1.0 --alias latest
-      - uv run dbdocs -c docs/tuva-demo.yml deploy --version 1.0 --alias latest
+      - uv run dbdocs -c docs/site/dbdocs-demo.yml deploy --version 1.0 --alias latest
+      - uv run dbdocs -c docs/site/tuva-demo.yml deploy --version 1.0 --alias latest
       - node frontend/scripts/shots.mjs
 
   format:
@@ -71,8 +71,8 @@ tasks:
   demo:docs:
     desc: 'Build both demos and serve the mkdocs site with them embedded (open http://127.0.0.1:8000/demo/latest/ or /demo-tuva/latest/).'
     cmds:
-      - uv run dbdocs -c docs/dbdocs-demo.yml deploy --version 1.0 --alias latest
-      - uv run dbdocs -c docs/tuva-demo.yml deploy --version 1.0 --alias latest
+      - uv run dbdocs -c docs/site/dbdocs-demo.yml deploy --version 1.0 --alias latest
+      - uv run dbdocs -c docs/site/tuva-demo.yml deploy --version 1.0 --alias latest
       - uv run mkdocs serve
 
   git-hooks:

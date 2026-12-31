@@ -87,11 +87,11 @@ Changed how the site looks? The GIF on the home page and README is scripted, so
 nobody has to practise their mouse work:
 
 ```bash
-docs/scripts/record-gif/record-demo.sh   # needs ffmpeg + task frontend:e2e:install
+docs/site/scripts/record-gif/record-demo.sh   # needs ffmpeg + task frontend:e2e:install
 ```
 
 It builds the jaffle_shop demo from the test fixtures, drives it with Playwright
-(`demo.mjs` is the storyboard), and writes `docs/assets/img/demo.gif`.
+(`demo.mjs` is the storyboard), and writes `docs/site/assets/img/demo.gif`.
 
 ## Agentic tooling
 

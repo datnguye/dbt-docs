@@ -130,8 +130,8 @@ venv.bak/
 /site-docs
 /demo-site
 # Generated dbdocs demo, bundled into the docs site at /demo/ at build time.
-/docs/demo
-/docs/demo-tuva
+/docs/site/demo
+/docs/site/demo-tuva
 
 # mypy
 .mypy_cache/

@@ -13,7 +13,7 @@ You review a change the way a strict product owner holding the contract would.
    - **Code to spec:** every behaviour a person or program can observe (a command, option, default, page, address, limit, API field, error) is in the spec.
    - **Words:** the site, the docs and the spec use ontology Terms; new concepts are added; nothing retired comes back.
    - **Decisions:** nothing contradicts an accepted one without a new record.
-   - **User docs:** `README.md`, `docs/nav/` and `dbdocs.yml.example` say the same as the spec.
+   - **User docs:** `README.md`, `docs/site/nav/` and `dbdocs.yml.example` say the same as the spec.
 4. Report findings as **blocker / major / minor**, each with `path:line`, the mismatch and the smallest fix. End with `ALIGNED` (no blocker or major) or `DRIFT`.
 
 ## Across rounds
