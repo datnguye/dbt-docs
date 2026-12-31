@@ -793,11 +793,13 @@ git revisions, so any published site can be the base. A column counts as changed
 removed, retyped or recalculated; "recalculated" compares `column_expressions` (the sqlglot
 lineage chain) and is parsed only for models whose `raw_code` differs. Never compare
 `compiled_code` directly: a CI build compiles into another schema, which is not a change.
-Impact walks `columnLineage` transitively over the union of both sites, so a removed column
-still finds its former dependents. Column names compare case-insensitively.
+Columns are compared only when both sides have the node `in_catalog`; the rest is listed as
+`unchecked`, because a YAML-only column list would read as removals. Values from a site reach
+the Markdown only through `_code`: they are untrusted. Impact walks `columnLineage`
+transitively over the union of both sites, so a removed column still finds its former dependents. Column names compare case-insensitively.
 
 `action.yml` is a thin wrapper: `deploy --push` on push, `.github/scripts/pr-diff.sh` on pull
-requests, which finds its own comment by `MARKDOWN_MARKER`. Inputs reach the shell through
+requests, which finds its own comment by a marker line it adds itself. Inputs reach the shell through
 `env`, never by `${{ }}` interpolation inside `run`.
 
 ### Example
@@ -809,7 +811,7 @@ result = diff_module.compare(
 )
 ```
 
-- `dbdocs/site/diff.py` — `load_site`, `compare`, `to_markdown`, `MARKDOWN_MARKER`
+- `dbdocs/site/diff.py` — `load_site`, `compare`, `to_markdown`, `_code`
 - `dbdocs/extract/column_lineage.py` — `column_expressions`
 - `action.yml`, `.github/scripts/pr-diff.sh`
 

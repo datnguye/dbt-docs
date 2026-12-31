@@ -27,12 +27,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       # ...install dbt, set up your warehouse credentials, then:
-      - run: dbt docs generate
+      - run: dbt build && dbt docs generate
       - uses: datnguye/dbt-docs@main
 ```
 
 Then, in the repository's **Settings → Pages**, serve the `gh-pages` branch from `/`.
 The first merge publishes the docs; pull requests after that are compared with them.
+
+Build before you generate: dbt's catalog only lists relations that exist in the warehouse.
+For a model it doesn't list, the comment can't tell a removed or retyped column, and says so.
 
 | Input               | Default             | Description                                            |
 |---------------------|---------------------|--------------------------------------------------------|
@@ -55,13 +58,15 @@ their diff lands in the job summary instead of a comment.
 
 A column is listed when it was **removed**, its **type** changed, or its
 **calculation** changed. "Affects" follows column lineage all the way down, not just
-one hop. Building into a different schema on pull requests is fine: that alone is not
+one hop. Editing one of your own macros counts as a change to every model that calls it.
+Building into a different schema on pull requests is fine: that alone is not
 reported as a change.
 
 !!! note "What it can't see"
     A changed join, filter or grouping can move every number in a model without
     touching a single column's expression. The model is still listed as `SQL` changed,
-    with its number of direct dependents, but no column is singled out.
+    with its number of direct dependents, but no column is singled out. A changed var, an
+    upgraded package or a macro called only by another macro isn't noticed at all.
 
 ## Run it yourself
 

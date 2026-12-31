@@ -115,6 +115,10 @@ NODE_SCHEMA: dict = {
             "analysis, operation, metric, semantic_model, saved_query, "
             "unit_test, exposure).",
         },
+        "in_catalog": {
+            "type": "boolean",
+            "description": "Whether the warehouse catalog confirmed this node's columns.",
+        },
         "database": {
             "type": "string",
             "description": "Warehouse database.  Empty string for typeless resources "

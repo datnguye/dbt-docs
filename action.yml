@@ -54,6 +54,7 @@ runs:
       env:
         CONFIG: ${{ inputs.config }}
         ALIAS: ${{ inputs.alias }}
+        PROJECT_DIR: ${{ inputs.working-directory }}
         PR: ${{ github.event.pull_request.number }}
         GH_TOKEN: ${{ inputs.token }}
       run: bash "$GITHUB_ACTION_PATH/.github/scripts/pr-diff.sh"
