@@ -44,7 +44,7 @@ SPA loads (via `data.js`, which fetches `dbdocs-data.json.gz` and exposes it on
                     edges:[{id,from_id,to_id,from_columns,to_columns,label,
                             relationship_type,cardinality}] },
   "tree":         { byDatabase: { db: { schema: [ids...] } } },
-  "health":       { dimensions, testResults, note? },
+  "health":       { enabled, dimensions, testResults, note? },
   "columnLineageMeta": { skipped },
   "readme":       "<markdown rendered on the overview, or ''>"
 }
@@ -61,14 +61,16 @@ SPA loads (via `data.js`, which fetches `dbdocs-data.json.gz` and exposes it on
   (`build_tree`).
 - `lineage` is the node-level DAG over surfaced nodes —
   `dbdocs/extract/graph.py` (`LineageGraph`).
-- `columnLineage` is built per model from its **compiled** SQL via sqlglot —
+- `columnLineage` comes from `dbt.column_lineage` with the info schema, when dbt wrote
+  rows. Otherwise it is built per model from its **compiled** SQL via sqlglot —
   `dbdocs/extract/column_lineage.py` (`ColumnLineageExtractor`), with the
   vendored lineage engine in `dbdocs/extract/_sqlglot_lineage.py`. The dialect
   defaults to the artifact's `adapter_type` (override via `--dialect` /
   `dbdocs.yml`). Extraction is fail-soft: a model that won't parse is skipped
-  and logged, not fatal. The SPA renders `columnLineage` **inline** as an
-  "Upstream lineage" column in each node's Columns table — not a separate
-  section.
+  and logged, not fatal. The SPA shows it as the upstream and downstream columns of
+  a node's Columns table, and as a graph on `#/column`. `columnLineageMeta.skipped`
+  counts what sqlglot could not parse; it is 0 when the lineage is dbt's own, which can
+  miss models too.
 - `erd` is structured `{nodes, edges}` carrying dbterd's own field names
   (`schema_name`, `data_type`, `from_id`/`to_id`, `relationship_type`,
   `cardinality`). `nodes` are entities with their columns (`is_primary_key` /

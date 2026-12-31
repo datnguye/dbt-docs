@@ -13,9 +13,11 @@ on:
       - ".github/workflows/ci_pr.yml"
       - ".github/scripts/**"
       - "action.yml"
-      - ".claude/hooks/**"
+      - ".claude/**"
+      - "README.md"
       - "docs/agentic/**"
       - "docs/site/nav/**"
+      - "docs/site/index.md"
 
 permissions: read-all
 

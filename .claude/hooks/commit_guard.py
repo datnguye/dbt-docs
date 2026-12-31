@@ -16,11 +16,12 @@ SUBJECT = re.compile(
 MAX_SUBJECT = 72
 GIT_WRITTEN = ("Merge ", 'Revert "', "fixup! ", "squash! ")
 SCISSORS = re.compile(r"^# -+ >8 -+\n.*", re.DOTALL | re.MULTILINE)
-MESSAGE_HEREDOC = re.compile(r"\"\$\(cat <<-?['\"]?(\w+)['\"]?\n(.*?)\n\s*\1\s*\)\"", re.DOTALL)
+MESSAGE_HEREDOC = re.compile(r"\"\$\(cat <<-?\s*['\"]?(\w+)['\"]?\n(.*?)\n\s*\1\s*\)\"", re.DOTALL)
 HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?([^\n]*)\n.*?^\s*\1$", re.DOTALL | re.MULTILINE)
 ASSIGNMENT = re.compile(r"^\w+=")
-MESSAGE_FLAG = re.compile(r"^(?:-[a-ln-z]*m|--message=?)(.*)$", re.DOTALL)
+MESSAGE_FLAG = re.compile(r"^(?:-[aeinopqsvz]*m|--message=?)(.*)$", re.DOTALL)
 VARIABLE = re.compile(r"\$[\w({]")
+ESCAPED = re.compile(r"\\([`$])")
 OPERATORS = ";|&()\n"
 GIT_OPTIONS_WITH_VALUE = ("-C", "-c")
 
@@ -44,6 +45,7 @@ def message_problems(message: str) -> "list[str]":
 
 def _simple_commands(command: str) -> "list[list[str]]":
     """The words of each command in a shell line; heredoc bodies are data, not commands."""
+    command = command.replace("\\\n", " ")
     command = MESSAGE_HEREDOC.sub(lambda match: shlex.quote(match[2]), command)
     command = HEREDOC.sub(r"\2", command)
     lexer = shlex.shlex(command, posix=True, punctuation_chars=OPERATORS)
@@ -66,7 +68,7 @@ def _commit_arguments(words: "list[str]") -> "list[str]":
         if word in GIT_OPTIONS_WITH_VALUE:
             next(rest, None)
         elif not word.startswith("-"):
-            return list(rest) if word == "commit" else []
+            return list(itertools.takewhile("--".__ne__, rest)) if word == "commit" else []
     return []
 
 
@@ -88,7 +90,8 @@ def commit_messages(command: str) -> "list[str]":
             if (flag := MESSAGE_FLAG.match(word))
         ]
         messages.append("\n\n".join(part for part in parts if part))
-    return [message for message in messages if message and not VARIABLE.search(message)]
+    judged = [message for message in messages if message and not VARIABLE.search(message)]
+    return [ESCAPED.sub(r"\1", message) for message in judged]
 
 
 def main(argv: "list[str]", stdin: str) -> int:

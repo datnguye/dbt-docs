@@ -19,7 +19,7 @@ INDEXES = {
     "knowledge": "knowledge.md",
     "practices": "index.md",
 }
-PROPERTIES = re.compile(r"\A---\n(?:.*\n)*?type: \S")
+PROPERTIES = re.compile(r"\A---\n(?:(?!---\n).*\n)*?type: \S")
 NOTE_LINK = re.compile(r"\]\((?!\w+:)([^)#\s]+\.md)(?:#[^)\s]*)?\)")
 SCANNED = (
     "dbdocs",

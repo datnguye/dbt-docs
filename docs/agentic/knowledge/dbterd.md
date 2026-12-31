@@ -19,7 +19,7 @@ tags: [knowledge]
 
 `build_erd` creates `DbtErd(target="json", **options)`, where the options are the `dbterd:` block of `dbdocs.yml` with underscore keys (`algo`, `entity_name_format`, `resource_type`, `select`, ...). There is no separate `.dbterd.yml`. `target` is always `json`: the site draws structured data, not diagram text. What we patch in its output: [ERD from dbterd](../patterns/erd-from-dbterd.md).
 
-`algo` is `test_relationship` by default. It recognises relationship tests by name, so a singular test with "relationship" in its name crashes it: the info schema path marks singular tests `ignore_in_erd`, and `build_data` survives the crash with an empty ERD.
+`algo` is `test_relationship` by default. It recognises a relationship test by the generic test's own name, so a singular test is never one.
 
 ## Versions
 

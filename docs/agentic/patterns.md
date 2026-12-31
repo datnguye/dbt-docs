@@ -27,7 +27,7 @@ The load-bearing patterns of `dbdocs`, one note each. Extend the established pat
 - [Static REST /api/v1 surface](patterns/static-api.md): Written from the same dict; schemas are the contract and a drift test holds them.
 - [First-class non-physical resource nodes](patterns/non-physical-nodes.md): Every resource type but macros has a page; `COLLECTION_ATTRS` is the one mapping.
 - [Semantic-layer enum + object cleanup and client-side cross-linking](patterns/semantic-layer.md): Unwrap enums and named objects on extraction; resolve links in `service.js`.
-- [Collapsible node-page sections (`nodeSection`)](patterns/node-sections.md): Every section comes from `nodeSection`; heavy ones start closed and mount lazily.
+- [Collapsible node-page sections (`nodeSection`)](patterns/node-sections.md): Every section comes from `nodeSection`; the ERD mounts on its first open, the SQL starts closed.
 - [Opt-in artifact-source plugin (info_schema)](patterns/info-schema-source.md): Stage ordinary artifacts and run the unchanged builder; DuckDB stays optional.
 
 In a note, line numbers drift: the cited **symbol** is authoritative, grep it. Adding or removing a pattern adds or removes its note and its line here, in the same change.
