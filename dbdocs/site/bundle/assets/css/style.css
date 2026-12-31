@@ -442,6 +442,8 @@ details.node-section:last-of-type { border-bottom: none; }
 .up-chip .up-model { color: var(--text-soft); font-family: monospace; }
 .up-chip a { font-family: monospace; font-weight: 600; }
 .up-chips { min-width: 150px; }
+.trace-link { margin-left: 6px; color: var(--text-soft); vertical-align: middle; }
+.trace-link:hover, .trace-link:focus-visible { color: var(--accent); }
 #node-sec-columns td:first-child { min-width: 150px; }
 #node-sec-columns td:first-child code,
 #node-sec-columns td:nth-child(2) { overflow-wrap: anywhere; }

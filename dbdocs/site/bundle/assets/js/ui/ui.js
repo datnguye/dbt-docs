@@ -95,11 +95,12 @@ export function route() {
   var routeNode = r.view === "node" && r.id ? svc.node(r.id) : null;
   if (routeNode) renderNode(routeNode);
   else if (r.view === "dag") renderDag(r.query.focus, r.query.rtype, r.query.schema, r.query.layer);
+  else if (r.view === "column" && svc.node(r.id)) renderColumnLineage(svc.node(r.id), r.query.col || "");
   else if (r.view === "health") renderHealth(r.query.d);
   else if (r.view === "about") renderAbout();
   else if (r.view === "erd") { renderOverview(r.query.erd_focus, r.query.erd_schema); _scrollToErd(); }
   else renderOverview(r.query.erd_focus, r.query.erd_schema);
-  if (r.view !== "dag") app.appendChild(contentFooter());
+  if (r.view !== "dag" && r.view !== "column") app.appendChild(contentFooter());
   highlightNav(r);
   app.focus();
   app.scrollTop = 0;
@@ -375,7 +376,7 @@ function filterNav(query) {
 
 function highlightNav(r) {
   sidebar.querySelectorAll("[data-node], [data-nav]").forEach(function (a) { a.classList.remove("active"); });
-  if (r.view === "node" && r.id) {
+  if ((r.view === "node" || r.view === "column") && r.id) {
     var n = svc.node(r.id);
     if (n && !svc.isCatalogNode(r.id)) {
       activateNavTab(svc.tabForRtype(n.resource_type));
@@ -964,14 +965,15 @@ function _columnsSection(n) {
   var body;
   if (n.columns && n.columns.length) {
     var rows = n.columns.map(function (c) {
-      return el("tr", { "data-col": String(c.name).toLowerCase() }, [
-        el("td", {}, [el("code", {}, [c.name])]),
+      var key = String(c.name).toLowerCase();
+      return el("tr", { "data-col": key }, [
+        el("td", {}, [el("code", {}, [c.name]), (colLin[key] || dnLin[key]) ? traceLink(n, c.name) : null].filter(Boolean)),
         el("td", { class: "muted" }, [c.type || ""]),
         el("td", {}, (c.tags || []).map(function (t) { return el("span", { class: "badge tag" }, ["#" + t]); })),
         el("td", {}, (c.tests || []).map(function (t) { return el("span", { class: "badge test" }, [t]); })),
         el("td", { html: String(c.description || "") }, []),
-        el("td", {}, [lineageChips(colLin[String(c.name).toLowerCase()])]),
-        el("td", {}, [lineageChips(dnLin[String(c.name).toLowerCase()])]),
+        el("td", {}, [lineageChips(colLin[key])]),
+        el("td", {}, [lineageChips(dnLin[key])]),
       ]);
     });
     body = el("table", {}, [
@@ -1301,6 +1303,14 @@ function renderExposureNode(n) {
 }
 function th(t) { return el("th", {}, [t]); }
 
+function traceLink(n, column) {
+  return el("a", {
+    class: "trace-link",
+    href: "#/column/" + encodeURIComponent(n.id) + "?col=" + encodeURIComponent(column),
+    title: "Trace this column's lineage", "aria-label": "Trace the lineage of " + column,
+  }, [icon("dag", 13)]);
+}
+
 function lineageChip(ref) {
   var node = svc.nodes()[ref.node];
   return el("span", { class: "up-chip" }, [
@@ -1350,15 +1360,28 @@ function renderDag(focusId, rtype, schema, layer) {
   clear(app);
   var resolvedFocus = focusId && svc.node(focusId) ? focusId : null;
   var host = graphMount("dag", resolvedFocus, rtype || "", schema || "", null, null, layer || "");
+  appendGraphPage(["Lineage / DAG"], host);
+}
+
+function renderColumnLineage(n, column) {
+  clear(app);
+  var host = graphMount("column", n.id);
+  host.setAttribute("data-col", column);
+  appendGraphPage([
+    "Column lineage: ",
+    el("a", { href: "#/node/" + encodeURIComponent(n.id) + "?col=" + encodeURIComponent(column) }, [n.label + "." + column]),
+  ], host);
+}
+
+function appendGraphPage(title, host) {
   var fsBtn = el("button", {
     class: "fs-btn", type: "button", title: "Toggle full screen",
     onclick: function () { toggleFullscreen(host); },
   }, [icon("fullscreen", 15), " Full screen"]);
-  var header = el("div", { class: "page-head" }, [
-    el("h1", {}, ["Lineage / DAG"]),
+  app.appendChild(el("div", { class: "page-head" }, [
+    el("h1", {}, title),
     el("div", { class: "page-head-actions" }, [copyLinkButton(), fsBtn]),
-  ]);
-  app.appendChild(header);
+  ]));
   app.appendChild(host);
 }
 

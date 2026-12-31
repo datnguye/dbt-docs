@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { ColumnLineageApp } from "@/components/ColumnLineageApp";
 import { ErdApp } from "@/components/ErdApp";
 import { GraphApp } from "@/components/GraphApp";
 import type { DagLayer, DbdocsData, GraphMode } from "@/lib/types";
@@ -35,7 +36,9 @@ function mount(el: HTMLElement): void {
   const isErd = mode === "erd" || mode === "erd-node";
   root.render(
     <StrictMode>
-      {isErd ? (
+      {mode === "column" ? (
+        <ColumnLineageApp focus={focus ?? ""} column={el.dataset.col ?? ""} data={data} />
+      ) : isErd ? (
         <ErdApp
           mode={mode}
           focus={focus}

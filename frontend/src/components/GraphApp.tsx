@@ -57,7 +57,7 @@ const RTYPE_LABELS: Record<string, string> = {
  * ReactFlow provider so it can call `fitView`. A short delay lets the fullscreen
  * resize settle before measuring.
  */
-function FitOnFullscreen({ options }: { options?: FitViewOptions }): null {
+export function FitOnFullscreen({ options }: { options?: FitViewOptions }): null {
   const { fitView } = useReactFlow();
   useEffect(() => {
     const onChange = () => {

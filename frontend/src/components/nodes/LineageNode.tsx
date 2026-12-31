@@ -1,7 +1,7 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import type { NodeRecord } from "@/lib/types";
 
-const COLORS: Record<string, string> = {
+export const RTYPE_COLORS: Record<string, string> = {
   model: "var(--model, #2f6feb)",
   source: "var(--source, #16a34a)",
   seed: "var(--seed, #b45309)",
@@ -34,7 +34,7 @@ const RTYPE_BADGE: Record<string, string> = {
 export function LineageNode({ data }: NodeProps): JSX.Element {
   const record = (data as { record: NodeRecord; dimmed?: boolean }).record;
   const dimmed = (data as { dimmed?: boolean }).dimmed;
-  const color = COLORS[record.resource_type] ?? "var(--border, #888)";
+  const color = RTYPE_COLORS[record.resource_type] ?? "var(--border, #888)";
   const badge = RTYPE_BADGE[record.resource_type];
   return (
     <div className={`dbd-node${dimmed ? " dbd-dim" : ""}`} title={record.id}>

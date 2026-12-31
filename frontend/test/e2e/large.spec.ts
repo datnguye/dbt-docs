@@ -50,3 +50,10 @@ test("the columns table fits and caps its lineage chips", async ({ page }) => {
   await row.locator("td").last().locator(".show-more").click();
   expect(await chips.count()).toBeGreaterThan(5);
 });
+
+test("a far-reaching column's trace is cut to the nearest models and says so", async ({ page }) => {
+  await page.goto("index.html#/column/model.the_tuva_project.input_layer__medical_claim?col=data_source");
+  await expect(page.locator(".dbd-col-note")).toContainText(/Showing the nearest \d+ models; \d+ more/);
+  expect(await page.locator(".dbd-col-card").count()).toBeLessThanOrEqual(60);
+  await expect(page.locator('.dbd-col-row a[aria-current="true"]')).toBeInViewport();
+});
