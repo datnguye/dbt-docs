@@ -1,4 +1,4 @@
-name: dbdocs
+name: dbdocs for dbt
 description: Publish your dbt docs, ERD and column lineage to GitHub Pages, and comment the column impact on pull requests.
 branding:
   icon: git-merge

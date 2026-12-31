@@ -118,6 +118,7 @@ Beside it, `llms.txt` is the **agent guide**: what the project is, how to answer
 
 ## GitHub Action
 
+- Its Marketplace name is `dbdocs for dbt`: `dbdocs` belongs to another GitHub account, and the Marketplace refuses such names.
 - `uses: datnguye/dbt-docs@<ref>` needs the dbt artifacts already built in the job. Its inputs are `version`, `alias`, `config`, `working-directory` and `token`; all have defaults.
 - On a pull request it builds the site, compares it with the published alias, and writes the diff to the job summary and to one comment it keeps up to date. With nothing published yet, or no right to comment, it says so and passes. When the published site can't be fetched it fails.
 - On any other event it publishes with `deploy --push`.
