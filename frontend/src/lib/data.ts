@@ -106,3 +106,23 @@ export function neighborhood(data: DbdocsData, focus: string, maxDepth = 2): Set
   walk(focus, children, 0);
   return keep;
 }
+
+/**
+ * Resolve a typed focus query to a node id: exact id, then exact label, then
+ * label prefix. Labels are not unique across resource types (a model and a metric
+ * can both be `orders`), so catalog nodes win over typeless ones at each step.
+ */
+export function resolveFocus(data: DbdocsData, query: string): string | null {
+  const q = query.trim().toLowerCase();
+  if (!q) return null;
+  const nodes = data.nodes ?? {};
+  const isCatalog = (id: string) => CATALOG_RTYPES.has(nodes[id].resource_type as ResourceType);
+  const all = Object.keys(nodes);
+  const ids = [...all.filter(isCatalog), ...all.filter((id) => !isCatalog(id))];
+  return (
+    ids.find((id) => id.toLowerCase() === q) ??
+    ids.find((id) => nodes[id].label.toLowerCase() === q) ??
+    ids.find((id) => nodes[id].label.toLowerCase().startsWith(q)) ??
+    null
+  );
+}

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="dbdocs logo" width="220" height="88">
+  <img src="https://raw.githubusercontent.com/datnguye/dbt-docs/main/docs/assets/logo.svg" alt="dbdocs logo" width="220" height="88">
 </p>
 
 <p align="center"><b>An alternative dbt docs site — catalog + ERD + column-level lineage + versioned deploys, all in one CLI.</b></p>
@@ -15,13 +15,15 @@
 
 Turn your dbt artifacts into a self-contained docs site: a browsable catalog, an entity-relationship diagram, an interactive lineage DAG, and **column-level lineage** traced from your compiled SQL — all in one `dbdocs generate`. Serve it with `dbdocs serve`, or deploy versioned builds anywhere a static host will take them.
 
-| Catalog | Model page | Lineage DAG | Health Check |
-|---|---|---|---|
-| ![catalog](docs/assets/img/demo-catalog.png) | ![model page](docs/assets/img/demo-model-page.png) | ![dag](docs/assets/img/demo-model-dag.png) | ![health check](docs/assets/img/demo-health.png) |
+<p align="center">
+  <a href="https://dbdocs.datnguye.me/latest/demo/latest/"><img src="https://raw.githubusercontent.com/datnguye/dbt-docs/main/docs/assets/img/demo.gif" alt="dbdocs in 25 seconds: search for a column, follow its downstream impact, then browse the lineage DAG, ERD and Health Check" width="880"></a>
+</p>
+
+<p align="center"><em>That's the real thing, not a mock-up — <a href="https://dbdocs.datnguye.me/latest/demo/latest/">go click around the live demo</a>.</em></p>
 
 ## Why dbdocs?
 
-dbt's built-in docs stop short of telling you *which upstream column fed this downstream column*, *which tables relate to each other*, or *what changed between builds*. dbdocs fills those gaps — no documentation framework or separate ERD tool to install.
+dbt's built-in docs stop short of telling you *which upstream column fed this downstream column*, *what breaks if you change it*, or *which tables relate to each other*. dbdocs fills those gaps — no documentation framework or separate ERD tool to install.
 
 - **ERD + column-level lineage** — table relationships ([dbterd](https://github.com/datnguye/dbterd)) and column lineage from compiled SQL ([sqlglot](https://github.com/tobymao/sqlglot)).
 - **Column impact analysis** — downstream dependents for any column.
@@ -31,8 +33,9 @@ dbt's built-in docs stop short of telling you *which upstream column fed this do
 - **Fail-soft** — an unparseable model is skipped, not fatal.
 - **Project Health Check** across the six [dbt-project-evaluator](https://dbt-labs.github.io/dbt-project-evaluator/) dimensions.
 - **Versioned deploys** with a built-in version switcher, no plugins.
-- **Full-text search** across names, columns, descriptions, tags, and SQL at the client-side, no backend.
+- **Full-text search** across names, columns, descriptions, tags, and SQL — client-side, no backend — plus a <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> command palette.
 - **Static REST API** (`api/v1/`) — addressable JSON for every node, lineage, and health, for headless / agent consumption.
+- **dbt Semantic Layer included** — metrics, semantic models, and saved queries get their own pages, linked to the models behind them.
 - **Dark / light theme.**
 
 ## Install
@@ -57,7 +60,7 @@ The site must be served over HTTP (not opened as a local file) because it fetche
 
 dbt 2.0 stops writing `catalog.json` and can write a typed parquet **information schema** instead — on dbt Fusion with `--static-analysis strict`, complete with column types and dbt's own column-level lineage. dbdocs builds from either; to read the info schema, `pip install "dbdocs[info-schema]"` and set `info_schema: true` in `dbdocs.yml`:
 
-![dbt Fusion writes the info schema, dbdocs builds and serves the site from it](docs/assets/img/dbt-2-info-schema.gif)
+![dbt Fusion writes the info schema, dbdocs builds and serves the site from it](https://raw.githubusercontent.com/datnguye/dbt-docs/main/docs/assets/img/dbt-2-info-schema.gif)
 
 The [dbt 2.0 & Info Schema](https://dbdocs.datnguye.me/latest/nav/guide/dbt-2-info-schema.html) guide walks through it.
 
@@ -73,4 +76,4 @@ If dbdocs saves you some clicks, consider [buying me a coffee](https://www.buyme
 
 ## License
 
-[MIT](./LICENSE) © Dat Nguyen
+[MIT](https://github.com/datnguye/dbt-docs/blob/main/LICENSE) © Dat Nguyen

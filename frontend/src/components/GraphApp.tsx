@@ -11,7 +11,7 @@ import {
   type Node,
   type NodeMouseHandler,
 } from "@xyflow/react";
-import { buildDagFlow, layerTypes, neighborhood, sortedSchemas } from "@/lib/data";
+import { buildDagFlow, layerTypes, neighborhood, resolveFocus, sortedSchemas } from "@/lib/data";
 import { applyPositions, asLayoutEdges, resolveLayout } from "@/lib/layout";
 import { LineageNode } from "@/components/nodes/LineageNode";
 import type { DagLayer, DbdocsData, ResourceType } from "@/lib/types";
@@ -313,16 +313,9 @@ export function GraphApp({
   const [layer, setLayer] = useState<DagLayer>(initialLayer);
 
   const focusId = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return null;
-    const ids = Object.keys(data.nodes ?? {});
-    return (
-      ids.find((id) => id.toLowerCase() === q) ??
-      ids.find((id) => data.nodes[id].label.toLowerCase() === q) ??
-      ids.find((id) => data.nodes[id].label.toLowerCase().startsWith(q)) ??
-      null
-    );
-  }, [search, data]);
+    if (focus && data.nodes?.[focus] && search === initialLabel) return focus;
+    return resolveFocus(data, search);
+  }, [search, data, focus, initialLabel]);
 
   useEffect(() => {
     history.replaceState(null, "", buildDagHash(focusId, rtype, schema, layer));

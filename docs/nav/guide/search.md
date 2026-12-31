@@ -4,6 +4,10 @@ Every generated dbdocs site has a full-text search box in the top bar. It runs
 entirely in your browser — no backend, no index server, no network round-trip.
 Start typing and matches appear instantly.
 
+Prefer to keep your hands on the keyboard? <kbd>⌘K</kbd> (<kbd>Ctrl K</kbd> on
+Windows and Linux) opens a command palette from any page: the same search, plus
+shortcuts to the overview, ERD, lineage DAG, Health Check, and theme toggle.
+
 ## What it searches
 
 A query matches across the whole searchable surface of every node, not just its
@@ -52,15 +56,15 @@ Filters combine with the rest of your query:
 
 !!! tip "Filter by type when the catalog is big"
     On a large project, `type:model my_thing` is the fastest way to cut through
-    the sources, seeds, and tests that happen to share a word with what you want.
+    the sources, seeds, and metrics that happen to share a word with what you want.
 
 ## Notes
 
-- Search is **case-insensitive** and does light **prefix + fuzzy** matching on
-  names, columns, and tags — so a half-typed or slightly-misspelled name still
-  hits. The bulkier text (descriptions, SQL) matches on whole words only, to keep
-  a common keyword from flooding every result.
-- On very large projects (thousands of models) the SQL body is dropped from the
+- Search is **case-insensitive** and does light **prefix + fuzzy** matching — so
+  a half-typed or slightly-misspelled word still hits. Name matches weigh the
+  most and SQL the least, so a common keyword buried in a query doesn't bury the
+  model you wanted.
+- On very large projects (more than 2,000 nodes) the SQL body is dropped from the
   index to keep the browser snappy; name, column, tag, and macro search stay put.
 - A query that matches nothing says so — an empty box is just an empty box, but a
   real query with no hits tells you plainly.

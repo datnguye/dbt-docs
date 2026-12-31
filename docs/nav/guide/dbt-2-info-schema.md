@@ -126,7 +126,7 @@ override what dbt wrote to the info schema.
 | `Unsupported info_schema schema_version …` | dbt wrote a newer info-schema layout than this dbdocs knows | Upgrade dbdocs |
 | `info_schema needs DuckDB …` | The extra isn't installed | `pip install "dbdocs[info-schema]"` |
 | `Ignoring … as info_schema enrichment: …` (warning) | A JSON artifact in `target_dir` is unreadable or corrupt | Harmless — it's skipped. Delete it or re-run dbt to quiet the warning |
-| Health page missing | No dbt run that executed tests is recorded | Run `dbt build` or `dbt test` with `--generate-info-schema` |
+| No test results on model pages | No dbt run that executed tests is recorded | Run `dbt build` or `dbt test` with `--generate-info-schema` |
 | Thin column lineage | dbt computed none (dbt Core, or Fusion without strict analysis) | Use dbt Fusion with `--static-analysis strict` |
 
 An explicit opt-in never falls back to the JSON path silently: if the info
