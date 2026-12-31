@@ -50,3 +50,29 @@ test("the columns table fits and caps its lineage chips", async ({ page }) => {
   await row.locator("td").last().locator(".show-more").click();
   expect(await chips.count()).toBeGreaterThan(5);
 });
+
+test("the sidebar finds its place again after a tab switch and a cleared filter", async ({ page }) => {
+  await page.goto(`index.html#/node/${HUB}`);
+  const active = page.locator(`#sidebar a.active[data-node="${HUB}"]`);
+  await expect(active).toBeInViewport();
+  await page.getByRole("tab", { name: /Other/ }).click();
+  await page.getByRole("tab", { name: /Catalog/ }).click();
+  await expect(active).toBeInViewport();
+  await page.locator("#nav-filter").fill("claim");
+  await expect(page.locator(".nav-schema[open]")).not.toHaveCount(1);
+  await page.locator("#nav-filter").fill("");
+  await expect(page.locator(".nav-schema[open]")).toHaveCount(1);
+  await expect(active).toBeInViewport();
+});
+
+test("a filter that still matches too many nodes says so", async ({ page }) => {
+  await page.goto("index.html#/dag?layer=all");
+  await expect(page.locator(".dbd-graph-empty")).toContainText("too many models");
+});
+
+test("the Health page never scrolls sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("index.html#/health");
+  await expect(page.locator(".health-rule").first()).toBeVisible();
+  expect(await page.locator("#app").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});

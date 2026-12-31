@@ -74,7 +74,12 @@ def test_json_fills_parquet_nulls_and_parquet_wins(fake_reader):
 
 
 def test_unit_test_checksum_object_from_json_is_flattened(fake_reader):
-    reader = fake_reader({"dbt.unit_tests": [{"unique_id": "unit_test.p.m.t", "name": "t"}]})
+    reader = fake_reader(
+        {
+            "dbt.models": [{"unique_id": "model.p.m", "name": "m"}],
+            "dbt.unit_tests": [{"unique_id": "unit_test.p.m.t", "model": "m", "name": "t"}],
+        }
+    )
     json_manifest = {
         "unit_tests": {"unit_test.p.m.t": {"checksum": {"name": "sha", "checksum": "abc"}}}
     }
@@ -277,3 +282,25 @@ def test_run_results_without_generated_at_use_now(fake_reader):
         "dbt_rt.run_results": [{"unique_id": "test.p.t", "invocation_id": "i", "status": "pass"}],
     }
     assert synth.build_run_results(fake_reader(tables))["metadata"]["generated_at"]
+
+
+def test_the_latest_run_counts_even_when_dbt_did_not_list_its_invocation(fake_reader):
+    tables = _run_tables()
+    created = datetime(2026, 1, 3, tzinfo=timezone.utc)
+    row = {"unique_id": "test.p.t", "invocation_id": "unlisted", "status": "fail"}
+    tables["dbt_rt.run_results"].append({**row, "created_at": created})
+    results = synth.build_run_results(fake_reader(tables))
+    assert results["metadata"]["invocation_id"] == "unlisted"
+    assert results["metadata"]["generated_at"] == created.isoformat()
+    assert [r["status"] for r in results["results"]] == ["fail"]
+
+
+def test_unit_tests_of_disabled_models_are_left_out(fake_reader):
+    tables = {
+        "dbt.models": [{"unique_id": "model.p.a", "name": "a"}],
+        "dbt.unit_tests": [
+            {"unique_id": "unit_test.p.a.t", "name": "t", "model": "a"},
+            {"unique_id": "unit_test.p.off.t", "name": "t", "model": "off"},
+        ],
+    }
+    assert list(synth.build_manifest(fake_reader(tables))["unit_tests"]) == ["unit_test.p.a.t"]

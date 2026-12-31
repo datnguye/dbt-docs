@@ -274,6 +274,7 @@ function renderSidebarBody(tabKey) {
   } else {
     sidebar.appendChild(panel);
   }
+  markActiveNode(svc.parseHash(location.hash));
 }
 
 export function buildNav() {
@@ -322,7 +323,10 @@ export function buildNav() {
     class: "nav-filter", type: "search", id: "nav-filter",
     placeholder: "Filter…", autocomplete: "off",
   });
-  filter.addEventListener("input", function () { filterNav(filter.value); });
+  filter.addEventListener("input", function () {
+    if (!filter.value.trim()) renderSidebarBody(_activeNavTab);
+    filterNav(filter.value);
+  });
   sidebar.appendChild(filter);
 
   renderSidebarBody(_activeNavTab);
@@ -373,6 +377,15 @@ function filterNav(query) {
   });
 }
 
+function markActiveNode(r) {
+  var a = r.id && sidebar.querySelector('[data-node="' + (window.CSS && CSS.escape ? CSS.escape(r.id) : r.id) + '"]');
+  if (!a) return;
+  a.classList.add("active");
+  var schemaSection = a.closest(".nav-schema");
+  if (schemaSection) schemaSection.open = true;
+  a.scrollIntoView({ block: "nearest" });
+}
+
 function highlightNav(r) {
   sidebar.querySelectorAll("[data-node], [data-nav]").forEach(function (a) { a.classList.remove("active"); });
   if (r.view === "node" && r.id) {
@@ -382,13 +395,7 @@ function highlightNav(r) {
       var sec = sidebar.querySelector('.nav-sl-section[data-sl-rtype="' + n.resource_type + '"]');
       if (sec) sec.open = true;
     }
-    var a = sidebar.querySelector('[data-node="' + (window.CSS && CSS.escape ? CSS.escape(r.id) : r.id) + '"]');
-    if (a) {
-      a.classList.add("active");
-      var schemaSection = a.closest(".nav-schema");
-      if (schemaSection) schemaSection.open = true;
-      a.scrollIntoView({ block: "nearest" });
-    }
+    markActiveNode(r);
   } else {
     var navKey = r.view === "dag" ? "dag" : r.view === "health" ? "health" : "overview";
     var nav = sidebar.querySelector('[data-nav="' + navKey + '"]');
