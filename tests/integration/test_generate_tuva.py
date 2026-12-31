@@ -1,7 +1,7 @@
 """Integration: build the large dbt 2.0 project from its parquet info schema alone.
 
 The ``tuva`` fixture has a singular test named ``test_snomed_relationship_references``,
-which crashes dbterd's relationship algo unless it is kept out of the ERD.
+which must not be taken for a relationship.
 """
 
 import re

@@ -21,7 +21,6 @@ import json
 from dbterd.api import DbtErd, default
 
 from dbdocs.core.exceptions import DbDocsConfigError
-from dbdocs.core.log import logger
 
 
 def erd_algo(dbterd_options: "dict | None" = None) -> str:
@@ -69,20 +68,9 @@ def build_erd_data(erd: DbtErd) -> dict:
     edges, any column named in an edge's ``from_columns`` (the FK/child side)
     has its ``is_foreign_key`` flag back-filled to ``True`` on the ``from_id``
     node.
-
-    Fail-soft: dbterd's ``test_relationship`` algo raises ``AttributeError`` when a
-    singular test's name matches its rule, so that yields an empty ERD and a warning
-    rather than sinking the whole site.
     """
     try:
         payload = json.loads(erd.get_erd())
-    except AttributeError as exc:
-        logger.warning(
-            "ERD skipped: dbterd could not read the relationship tests (%s). If a singular "
-            "test has 'relationship' in its name, set `meta: {ignore_in_erd: 1}` on it.",
-            exc,
-        )
-        return {"nodes": [], "edges": []}
     except KeyError as exc:
         raise DbDocsConfigError(f"Check the `dbterd:` block of dbdocs.yml: {exc.args[0]}") from exc
     raw_nodes = payload.get("nodes", [])

@@ -20,10 +20,6 @@ MANIFEST_SCHEMA = "https://schemas.getdbt.com/dbt/manifest/v12.json"
 CATALOG_SCHEMA = "https://schemas.getdbt.com/dbt/catalog/v1.json"
 RUN_RESULTS_SCHEMA = "https://schemas.getdbt.com/dbt/run-results/v6.json"
 
-#: A singular test never declares a relationship, but dbterd's default algo matches
-#: tests by name and crashes on one that merely mentions "relationship".
-_SINGULAR_TEST_META = {"ignore_in_erd": 1}
-
 _NODE_TABLES = (
     ("dbt.models", "model"),
     ("dbt.seeds", "seed"),
@@ -131,8 +127,6 @@ def _physical(row: dict, kind: str) -> dict:
             column_name=row.get("column_name"),
             attached_node=row.get("node_unique_id"),
         )
-        if not row.get("test_name"):
-            record["meta"] = {**(record.get("meta") or {}), **_SINGULAR_TEST_META}
     return record
 
 
