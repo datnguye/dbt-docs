@@ -41,9 +41,8 @@ def test_it_has_no_headings_before_the_file_lists(site):
 
 def test_it_says_what_column_lineage_leaves_out(site):
     guide = (site / "llms.txt").read_text(encoding="utf-8")
-    skipped = json.loads((site / "api/v1/column-lineage.json").read_text("utf-8"))["skipped"]
-    assert skipped == 0
-    assert "`skipped` in `api/v1/column-lineage.json`" in guide
+    assert "a join, a filter or a grouping is not listed" in guide
+    assert "An empty `columnLineage` on a node with `depends_on` means unknown" in guide
 
 
 def test_title_and_summary_come_from_the_project(site):

@@ -38,8 +38,8 @@ To see which columns are computed from a column, follow `column_referenced_by` f
 - Column lineage covers values only. A column used just in a join, a filter or a grouping \
 is not listed, so check `compiled_code` of the `referenced_by` nodes before calling a \
 column unused or safe to change.
-- A model whose SQL could not be parsed has no column lineage. `skipped` in \
-`api/v1/column-lineage.json` counts them.
+- Some models have no column lineage at all. An empty `columnLineage` on a node with \
+`depends_on` means unknown, not unused: read its `compiled_code`.
 - The whole-project files can be megabytes. Prefer node files.
 - To show a person a node, link to `index.html#/node/<id>`.
 
@@ -49,7 +49,7 @@ column unused or safe to change.
 - [Lineage](api/v1/lineage.json): the whole graph of nodes
 - [Column lineage](api/v1/column-lineage.json): the whole graph of columns, both directions
 - [Health Check](api/v1/health.json): findings about the project, and test results
-- [Node schema](api/v1/schema/node.schema.json): every field of a node file
+- [Node schema](api/v1/schema/node.schema.json): the main fields of a node file
 """
 
 
