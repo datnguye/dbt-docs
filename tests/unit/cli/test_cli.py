@@ -1,3 +1,4 @@
+import json
 from functools import partial
 
 from click.testing import CliRunner
@@ -261,3 +262,35 @@ def test_deploy_info_schema_flags_flow_to_config(monkeypatch):
     assert seen["config"].info_schema is True
     assert seen["config"].info_schema_dir == "d"
     assert deployed["builder"] is seen["builder"]
+
+
+def _write_site(directory, *node_ids):
+    directory.mkdir()
+    nodes = {node_id: {"id": node_id} for node_id in node_ids}
+    (directory / "dbdocs-data.json").write_text(json.dumps({"nodes": nodes}), encoding="utf-8")
+    return str(directory)
+
+
+def test_diff_prints_markdown_against_the_configured_output_dir(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "dbdocs.yml").write_text("output_dir: head\n", encoding="utf-8")
+    base = _write_site(tmp_path / "base", "model.s.a")
+    _write_site(tmp_path / "head", "model.s.a", "model.s.b")
+    result = CliRunner().invoke(dbdocs, ["diff", base])
+    assert result.exit_code == 0
+    assert "- `model.s.b`" in result.output
+
+
+def test_diff_writes_json_to_a_file(tmp_path):
+    base = _write_site(tmp_path / "base", "model.s.a")
+    head = _write_site(tmp_path / "head")
+    out = tmp_path / "diff.json"
+    result = CliRunner().invoke(dbdocs, ["diff", base, head, "--format", "json", "-o", str(out)])
+    assert result.exit_code == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["removed"] == ["model.s.a"]
+
+
+def test_diff_error_is_clean(tmp_path):
+    result = CliRunner().invoke(dbdocs, ["diff", str(tmp_path)])
+    assert result.exit_code == 1
+    assert "is it a generated site?" in result.output

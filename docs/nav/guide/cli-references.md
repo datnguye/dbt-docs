@@ -92,3 +92,20 @@ dbdocs deploy --version 1.2 --alias latest --push
 `--version` and `--alias` must match `[A-Za-z0-9._-]+` and cannot be `.` or
 `..` — no spaces, slashes, or path separators. Invalid values raise a
 `DeployError` before any files are touched.
+
+## `dbdocs diff`
+
+Compare two generated sites: what was added, removed or changed, and which downstream
+columns are affected. See [GitHub Action & Diff](./github-action.md) for how to read it.
+
+```bash
+dbdocs diff BASE [HEAD]
+```
+
+`BASE` and `HEAD` are site directories or their `dbdocs-data.json.gz`; `HEAD` defaults
+to the configured `output_dir`.
+
+| Option           | Default    | Description                                  |
+|------------------|------------|----------------------------------------------|
+| `--format`       | `markdown` | `markdown` (made for PR comments) or `json`. |
+| `-o, --output`   | stdout     | Write the result to this file.               |

@@ -43,20 +43,23 @@ directory is removed.
 
 ## Publishing to GitHub Pages
 
-`--push` is **opt-in** (off by default, since it's outward-facing). It commits
-the output directory onto a `gh-pages` branch and force-pushes it:
+`--push` is **opt-in** (off by default, since it's outward-facing). It builds the
+version straight into the root of the `gh-pages` branch, next to the versions already
+there, and pushes:
 
 ```bash
 dbdocs deploy --version 1.2 --alias latest --push
 ```
 
-If any git step fails, dbdocs raises a `DeployError` rather than leaving you
-guessing.
+The work happens in a temporary checkout, so your branch, your uncommitted edits and
+your local output directory are left alone. The branch is created on first use, and
+the push is never forced: if someone else published in the meantime, dbdocs stops with
+a `DeployError` and you run it again. The site root redirects to `latest` (your
+`default_version`) unless you've put your own `index.html` there.
 
 !!! tip "CI is the friendlier path"
-    For automated publishing, drive `dbdocs deploy --push` from a GitHub Actions
-    workflow with `contents: write` permission rather than pushing from your
-    laptop. That keeps credentials in CI and your local git history clean.
+    The [GitHub Action](./github-action.md) publishes on every merge and comments the
+    column impact on pull requests, so nobody has to remember to.
 
 ## Custom domain
 

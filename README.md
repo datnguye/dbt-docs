@@ -27,6 +27,7 @@ dbt's built-in docs stop short of telling you *which upstream column fed this do
 
 - **ERD + column-level lineage** — table relationships ([dbterd](https://github.com/datnguye/dbterd)) and column lineage from compiled SQL ([sqlglot](https://github.com/tobymao/sqlglot)).
 - **Column impact analysis** — downstream dependents for any column.
+- **Column impact on pull requests** — a [GitHub Action](https://dbdocs.datnguye.me/latest/nav/guide/github-action.html) publishes your docs and comments what each PR affects downstream; `dbdocs diff` does the same locally.
 - **Deep-link URLs** for every node, column, and DAG view.
 - **Any sqlglot dialect**, auto-detected from your manifest.
 - **Scales to 1 000s of models** without freezing the browser.

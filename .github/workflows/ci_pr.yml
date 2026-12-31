@@ -11,6 +11,8 @@ on:
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/ci_pr.yml"
+      - ".github/scripts/**"
+      - "action.yml"
 
 permissions: read-all
 
@@ -52,6 +54,19 @@ jobs:
 
       - name: Run tests at 100% coverage
         run: uv run pytest --cov=dbdocs --cov-report=term-missing --cov-fail-under=100
+
+  action:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Run this repo's own action
+        uses: ./
+        with:
+          config: docs/dbdocs-demo.yml
+
+      - name: Check it built the site
+        run: test -s docs/demo/dbdocs-data.json.gz
 
   e2e:
     runs-on: ubuntu-24.04
