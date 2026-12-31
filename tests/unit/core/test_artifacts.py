@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from dbdocs.core import artifacts
+from dbdocs.core.exceptions import ArtifactError
 
 
 def test_artifact_version_extracts_int(tmp_path):
@@ -61,7 +62,8 @@ def test_public_constants_exported():
 
 
 @pytest.fixture
-def fake_dbterd(monkeypatch):
+def fake_dbterd(monkeypatch, tmp_path):
+    (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(artifacts, "artifact_version", lambda path, artifact: 12)
     monkeypatch.setattr(artifacts.file, "read_manifest", lambda path, version: ("m", path, version))
     monkeypatch.setattr(artifacts.file, "read_catalog", lambda path, version: ("c", path, version))
@@ -78,3 +80,27 @@ def test_load_artifacts_without_catalog_returns_none(fake_dbterd, tmp_path):
     manifest, catalog = artifacts.load_artifacts(str(tmp_path))
     assert manifest == ("m", str(tmp_path), 12)
     assert catalog is None
+
+
+def test_load_artifacts_names_a_missing_manifest(tmp_path):
+    with pytest.raises(ArtifactError, match=r"No manifest\.json in .*run dbt"):
+        artifacts.load_artifacts(str(tmp_path))
+
+
+@pytest.mark.parametrize("name", ["manifest", "catalog"])
+@pytest.mark.parametrize(
+    "body",
+    [
+        "{bad",
+        "{}",
+        "[]",
+        '{"metadata": {"dbt_schema_version": "https://schemas.getdbt.com/dbt/manifest/v12.json"}}',
+    ],
+)
+def test_load_artifacts_names_an_unreadable_artifact(monkeypatch, tmp_path, name, body):
+    if name == "catalog":
+        monkeypatch.setattr(artifacts.file, "read_manifest", lambda path, version: "m")
+        (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
+    (tmp_path / f"{name}.json").write_text(body, encoding="utf-8")
+    with pytest.raises(ArtifactError, match=rf"Could not read .*{name}\.json"):
+        artifacts.load_artifacts(str(tmp_path))

@@ -14,11 +14,14 @@ has to think about them:
 """
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from artifact_parser import ArtifactParserError
 from dbterd.helpers import file
 
+from dbdocs.core.exceptions import ArtifactError
 from dbdocs.core.log import logger
 
 #: Bucket label used when a node/source has no database or schema set.
@@ -55,6 +58,16 @@ def artifact_version(target_path: str, artifact: str) -> "int | None":
     return int(extracted) if extracted else None
 
 
+def _read(reader: "Callable[..., Any]", target_path: str, artifact: str) -> Any:
+    """One parsed artifact, or an :class:`ArtifactError` naming the file."""
+    try:
+        return reader(path=target_path, version=artifact_version(target_path, artifact))
+    except (OSError, ValueError, AttributeError, ArtifactParserError) as exc:
+        reason = (str(exc).splitlines() or [type(exc).__name__])[0]
+        path = Path(target_path) / f"{artifact}.json"
+        raise ArtifactError(f"Could not read {path} as a dbt artifact: {reason}") from exc
+
+
 def load_artifacts(target_path: str) -> "tuple[Any, Any]":
     """Return the dbterd-parsed ``(manifest, catalog)`` for a dbt target dir.
 
@@ -63,9 +76,11 @@ def load_artifacts(target_path: str) -> "tuple[Any, Any]":
     manifest — columns lose their warehouse type and column-level lineage can't
     resolve ``SELECT *`` / unqualified columns.
     """
-    manifest = file.read_manifest(
-        path=target_path, version=artifact_version(target_path, "manifest")
-    )
+    if not (Path(target_path) / "manifest.json").is_file():
+        raise ArtifactError(
+            f"No manifest.json in {target_path}: run dbt there first, or set target_dir."
+        )
+    manifest = _read(file.read_manifest, target_path, "manifest")
     if not (Path(target_path) / "catalog.json").is_file():
         logger.warning(
             "No catalog.json in %s — building from the manifest only "
@@ -73,8 +88,7 @@ def load_artifacts(target_path: str) -> "tuple[Any, Any]":
             target_path,
         )
         return manifest, None
-    catalog = file.read_catalog(path=target_path, version=artifact_version(target_path, "catalog"))
-    return manifest, catalog
+    return manifest, _read(file.read_catalog, target_path, "catalog")
 
 
 def adapter_type(target_path: str) -> "str | None":

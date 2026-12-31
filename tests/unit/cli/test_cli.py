@@ -302,3 +302,20 @@ def test_diff_into_a_missing_directory_is_clean(tmp_path):
     result = CliRunner().invoke(dbdocs, ["diff", base, base, "-o", out])
     assert result.exit_code == 1
     assert "Error" in result.output
+
+
+def test_generate_without_artifacts_is_one_line_and_keeps_the_old_site(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    old = tmp_path / "target/site/index.html"
+    old.parent.mkdir(parents=True)
+    old.touch()
+    result = CliRunner().invoke(dbdocs, ["generate"])
+    assert result.output.startswith("Error: No manifest.json in ")
+    assert old.exists()
+
+
+def test_serve_reports_an_escaping_output_dir(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "dbdocs.yml").write_text("output_dir: ../out", encoding="utf-8")
+    result = CliRunner().invoke(dbdocs, ["serve"])
+    assert result.output.startswith("Error: output_dir '../out' escapes")

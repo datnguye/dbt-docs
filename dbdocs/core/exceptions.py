@@ -12,6 +12,10 @@ class DbDocsConfigError(DbDocsError):
     """Raised when dbdocs.yml is malformed or holds invalid values."""
 
 
+class ArtifactError(DbDocsError):
+    """Raised when a dbt artifact is missing or can't be read."""
+
+
 class LineageError(DbDocsError):
     """Raised when column-level lineage can't be parsed for a model.
 

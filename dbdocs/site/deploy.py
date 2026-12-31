@@ -54,13 +54,18 @@ def _read_versions(output_root: Path) -> list:
 
 
 def _upsert_version(versions: list, version: str, title: str, alias: "str | None") -> list:
-    """Merge ``version`` into the list, moving ``alias`` to it and off others."""
+    """Merge ``version`` into the list, moving ``alias`` to it and off others.
+
+    A version deployed again keeps the aliases it had.
+    """
+    aliases = {a for v in versions if v.get("version") == version for a in v.get("aliases", [])}
     versions = [v for v in versions if v.get("version") != version]
     if alias:
         for entry in versions:
             entry["aliases"] = [a for a in entry.get("aliases", []) if a != alias]
-    aliases = [alias] if alias else []
-    versions.append({"version": version, "title": title, "aliases": aliases})
+    if alias:
+        aliases.add(alias)
+    versions.append({"version": version, "title": title, "aliases": sorted(aliases)})
     versions.sort(key=lambda v: v["version"], reverse=True)
     return versions
 
@@ -104,22 +109,22 @@ def _write_version(
     default_version: str,
 ) -> Path:
     version_dir = output_root / version
-    if version_dir.exists():
-        rmtree(version_dir)
-    builder.generate(output_dir=str(version_dir), versioned=True)
-
     versions = _upsert_version(_read_versions(output_root), version, title, alias)
+    aliases = next(v["aliases"] for v in versions if v["version"] == version)
+    for name in aliases:
+        _validate_segment(name, "alias")
+    builder.generate(output_dir=str(version_dir), versioned=True)
     (output_root / VERSIONS_FILE).write_text(json.dumps(versions, indent=2), encoding="utf-8")
 
-    if alias:
-        alias_dir = output_root / alias
+    for name in aliases:
+        alias_dir = output_root / name
         if alias_dir.exists():
             rmtree(alias_dir)
         copytree(src=version_dir, dst=alias_dir)
-        logger.info("Aliased %s → %s", alias, version)
+        logger.info("Aliased %s → %s", name, version)
         root_index = output_root / "index.html"
-        if alias == default_version and not root_index.exists():
-            root_index.write_text(_REDIRECT.format(alias=alias), encoding="utf-8")
+        if name == default_version and not root_index.exists():
+            root_index.write_text(_REDIRECT.format(alias=name), encoding="utf-8")
 
     logger.info("Deployed version %s into %s", version, version_dir)
     return version_dir
